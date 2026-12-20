@@ -426,7 +426,10 @@ int main(int argc, char* argv[]) {
             ++consultas_omitidas;
             continue;
         }
-        validas.push_back(ConsultaValida{origen_nombre, destino_nombre, *id_ini, *id_fin});
+        // Se guarda el nombre de la base de datos (en minúsculas), no el que se ha escrito:
+        // así los scripts de Python encuentran la consulta aunque se use "Pikachu".
+        validas.push_back(ConsultaValida{grafo.obtenerNodo(*id_ini)->nombre,
+                                         grafo.obtenerNodo(*id_fin)->nombre, *id_ini, *id_fin});
     }
 
     // 2) Para cada criterio de conexión y cada configuración de pesos: construir su grafo y

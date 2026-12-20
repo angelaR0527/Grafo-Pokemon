@@ -122,7 +122,7 @@ Comparativa Dijkstra / BFS / DFS (tiempo medio de 100 repeticiones por búsqueda
 
 ========== Criterio: base · Pesos: base (92949 aristas) ==========
 
-Consulta: Charmander -> charizard
+Consulta: charmander -> charizard
   Algoritmo     Coste  Saltos  Visitados   Tiempo(ms)   Camino
   Dijkstra      70.00       1          3       0.0043   charmander -> charizard
   BFS           70.00       1          6       0.0023   charmander -> charizard
