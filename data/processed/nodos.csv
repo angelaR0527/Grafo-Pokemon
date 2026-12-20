@@ -1,0 +1,802 @@
+pokedex_number;nombre;tipo1;tipo2;generacion;habilidades
+1;bulbasaur;grass;poison;1;overgrow|chlorophyll
+2;ivysaur;grass;poison;1;overgrow|chlorophyll
+3;venusaur;grass;poison;1;overgrow|chlorophyll
+4;charmander;fire;;1;blaze|solar power
+5;charmeleon;fire;;1;blaze|solar power
+6;charizard;fire;flying;1;blaze|solar power
+7;squirtle;water;;1;torrent|rain dish
+8;wartortle;water;;1;torrent|rain dish
+9;blastoise;water;;1;torrent|rain dish
+10;caterpie;bug;;1;shield dust|run away
+11;metapod;bug;;1;shed skin
+12;butterfree;bug;flying;1;compoundeyes|tinted lens
+13;weedle;bug;poison;1;shield dust|run away
+14;kakuna;bug;poison;1;shed skin
+15;beedrill;bug;poison;1;swarm|sniper
+16;pidgey;normal;flying;1;keen eye|tangled feet|big pecks
+17;pidgeotto;normal;flying;1;keen eye|tangled feet|big pecks
+18;pidgeot;normal;flying;1;keen eye|tangled feet|big pecks
+19;rattata;normal;dark;1;run away|guts|hustle|gluttony|thick fat
+20;raticate;normal;dark;1;run away|guts|hustle|gluttony|thick fat
+21;spearow;normal;flying;1;keen eye|sniper
+22;fearow;normal;flying;1;keen eye|sniper
+23;ekans;poison;;1;intimidate|shed skin|unnerve
+24;arbok;poison;;1;intimidate|shed skin|unnerve
+25;pikachu;electric;;1;static|lightningrod
+26;raichu;electric;;1;static|lightningrod|surge surfer
+27;sandshrew;ground;ice;1;sand veil|sand rush|snow cloak|slush rush
+28;sandslash;ground;ice;1;sand veil|sand rush|snow cloak|slush rush
+29;nidoran♀;poison;;1;poison point|rivalry|hustle
+30;nidorina;poison;;1;poison point|rivalry|hustle
+31;nidoqueen;poison;ground;1;poison point|rivalry|sheer force
+32;nidoran♂;poison;;1;poison point|rivalry|hustle
+33;nidorino;poison;;1;poison point|rivalry|hustle
+34;nidoking;poison;ground;1;poison point|rivalry|sheer force
+35;clefairy;fairy;;1;cute charm|magic guard|friend guard
+36;clefable;fairy;;1;cute charm|magic guard|unaware
+37;vulpix;fire;ice;1;flash fire|drought|snow cloak|snow warning
+38;ninetales;fire;ice;1;flash fire|drought|snow cloak|snow warning
+39;jigglypuff;normal;fairy;1;cute charm|competitive|friend guard
+40;wigglytuff;normal;fairy;1;cute charm|competitive|frisk
+41;zubat;poison;flying;1;inner focus|infiltrator
+42;golbat;poison;flying;1;inner focus|infiltrator
+43;oddish;grass;poison;1;chlorophyll|run away
+44;gloom;grass;poison;1;chlorophyll|stench
+45;vileplume;grass;poison;1;chlorophyll|effect spore
+46;paras;bug;grass;1;effect spore|dry skin|damp
+47;parasect;bug;grass;1;effect spore|dry skin|damp
+48;venonat;bug;poison;1;compoundeyes|tinted lens|run away
+49;venomoth;bug;poison;1;shield dust|tinted lens|wonder skin
+50;diglett;ground;;1;sand veil|arena trap|sand force|tangling hair
+51;dugtrio;ground;;1;sand veil|arena trap|sand force|tangling hair
+52;meowth;normal;dark;1;pickup|technician|unnerve|rattled
+53;persian;normal;dark;1;limber|technician|unnerve|fur coat|rattled
+54;psyduck;water;;1;damp|cloud nine|swift swim
+55;golduck;water;;1;damp|cloud nine|swift swim
+56;mankey;fighting;;1;vital spirit|anger point|defiant
+57;primeape;fighting;;1;vital spirit|anger point|defiant
+58;growlithe;fire;;1;intimidate|flash fire|justified
+59;arcanine;fire;;1;intimidate|flash fire|justified
+60;poliwag;water;;1;water absorb|damp|swift swim
+61;poliwhirl;water;;1;water absorb|damp|swift swim
+62;poliwrath;water;fighting;1;water absorb|damp|swift swim
+63;abra;psychic;;1;synchronize|inner focus|magic guard
+64;kadabra;psychic;;1;synchronize|inner focus|magic guard
+65;alakazam;psychic;;1;synchronize|inner focus|magic guard
+66;machop;fighting;;1;guts|no guard|steadfast
+67;machoke;fighting;;1;guts|no guard|steadfast
+68;machamp;fighting;;1;guts|no guard|steadfast
+69;bellsprout;grass;poison;1;chlorophyll|gluttony
+70;weepinbell;grass;poison;1;chlorophyll|gluttony
+71;victreebel;grass;poison;1;chlorophyll|gluttony
+72;tentacool;water;poison;1;clear body|liquid ooze|rain dish
+73;tentacruel;water;poison;1;clear body|liquid ooze|rain dish
+74;geodude;rock;ground;1;rock head|sturdy|sand veil|magnet pull|galvanize
+75;graveler;rock;ground;1;rock head|sturdy|sand veil|magnet pull|galvanize
+76;golem;rock;ground;1;rock head|sturdy|sand veil|magnet pull|galvanize
+77;ponyta;fire;;1;run away|flash fire|flame body
+78;rapidash;fire;;1;run away|flash fire|flame body
+79;slowpoke;water;psychic;1;oblivious|own tempo|regenerator
+80;slowbro;water;psychic;1;oblivious|own tempo|regenerator
+81;magnemite;electric;steel;1;magnet pull|sturdy|analytic
+82;magneton;electric;steel;1;magnet pull|sturdy|analytic
+83;farfetch'd;normal;flying;1;keen eye|inner focus|defiant
+84;doduo;normal;flying;1;run away|early bird|tangled feet
+85;dodrio;normal;flying;1;run away|early bird|tangled feet
+86;seel;water;;1;thick fat|hydration|ice body
+87;dewgong;water;ice;1;thick fat|hydration|ice body
+88;grimer;poison;;1;stench|sticky hold|poison touch|gluttony|power of alchemy
+89;muk;poison;;1;stench|sticky hold|poison touch|gluttony|power of alchemy
+90;shellder;water;;1;shell armor|skill link|overcoat
+91;cloyster;water;ice;1;shell armor|skill link|overcoat
+92;gastly;ghost;poison;1;levitate
+93;haunter;ghost;poison;1;levitate
+94;gengar;ghost;poison;1;cursed body
+95;onix;rock;ground;1;rock head|sturdy|weak armor
+96;drowzee;psychic;;1;insomnia|forewarn|inner focus
+97;hypno;psychic;;1;insomnia|forewarn|inner focus
+98;krabby;water;;1;hyper cutter|shell armor|sheer force
+99;kingler;water;;1;hyper cutter|shell armor|sheer force
+100;voltorb;electric;;1;soundproof|static|aftermath
+101;electrode;electric;;1;soundproof|static|aftermath
+102;exeggcute;grass;psychic;1;chlorophyll|harvest
+103;exeggutor;grass;psychic;1;chlorophyll|harvest|frisk
+104;cubone;ground;;1;rock head|lightningrod|battle armor
+105;marowak;ground;fire;1;rock head|lightningrod|battle armor|cursed body
+106;hitmonlee;fighting;;1;limber|reckless|unburden
+107;hitmonchan;fighting;;1;keen eye|iron fist|inner focus
+108;lickitung;normal;;1;own tempo|oblivious|cloud nine
+109;koffing;poison;;1;levitate
+110;weezing;poison;;1;levitate
+111;rhyhorn;ground;rock;1;lightningrod|rock head|reckless
+112;rhydon;ground;rock;1;lightningrod|rock head|reckless
+113;chansey;normal;;1;natural cure|serene grace|healer
+114;tangela;grass;;1;chlorophyll|leaf guard|regenerator
+115;kangaskhan;normal;;1;early bird|scrappy|inner focus
+116;horsea;water;;1;swift swim|sniper|damp
+117;seadra;water;;1;poison point|sniper|damp
+118;goldeen;water;;1;swift swim|water veil|lightningrod
+119;seaking;water;;1;swift swim|water veil|lightningrod
+120;staryu;water;;1;illuminate|natural cure|analytic
+121;starmie;water;psychic;1;illuminate|natural cure|analytic
+122;mr. mime;psychic;fairy;1;soundproof|filter|technician
+123;scyther;bug;flying;1;swarm|technician|steadfast
+124;jynx;ice;psychic;1;oblivious|forewarn|dry skin
+125;electabuzz;electric;;1;static|vital spirit
+126;magmar;fire;;1;flame body|vital spirit
+127;pinsir;bug;;1;hyper cutter|mold breaker|moxie
+128;tauros;normal;;1;intimidate|anger point|sheer force
+129;magikarp;water;;1;swift swim|rattled
+130;gyarados;water;flying;1;intimidate|moxie
+131;lapras;water;ice;1;water absorb|shell armor|hydration
+132;ditto;normal;;1;limber|imposter
+133;eevee;normal;;1;run away|adaptability|anticipation
+134;vaporeon;water;;1;water absorb|hydration
+135;jolteon;electric;;1;volt absorb|quick feet
+136;flareon;fire;;1;flash fire|guts
+137;porygon;normal;;1;trace|download|analytic
+138;omanyte;rock;water;1;swift swim|shell armor|weak armor
+139;omastar;rock;water;1;swift swim|shell armor|weak armor
+140;kabuto;rock;water;1;swift swim|battle armor|weak armor
+141;kabutops;rock;water;1;swift swim|battle armor|weak armor
+142;aerodactyl;rock;flying;1;rock head|pressure|unnerve
+143;snorlax;normal;;1;immunity|thick fat|gluttony
+144;articuno;ice;flying;1;pressure|snow cloak
+145;zapdos;electric;flying;1;pressure|static
+146;moltres;fire;flying;1;pressure|flame body
+147;dratini;dragon;;1;shed skin|marvel scale
+148;dragonair;dragon;;1;shed skin|marvel scale
+149;dragonite;dragon;flying;1;inner focus|multiscale
+150;mewtwo;psychic;;1;pressure|unnerve
+151;mew;psychic;;1;synchronize
+152;chikorita;grass;;2;overgrow|leaf guard
+153;bayleef;grass;;2;overgrow|leaf guard
+154;meganium;grass;;2;overgrow|leaf guard
+155;cyndaquil;fire;;2;blaze|flash fire
+156;quilava;fire;;2;blaze|flash fire
+157;typhlosion;fire;;2;blaze|flash fire
+158;totodile;water;;2;torrent|sheer force
+159;croconaw;water;;2;torrent|sheer force
+160;feraligatr;water;;2;torrent|sheer force
+161;sentret;normal;;2;run away|keen eye|frisk
+162;furret;normal;;2;run away|keen eye|frisk
+163;hoothoot;normal;flying;2;insomnia|keen eye|tinted lens
+164;noctowl;normal;flying;2;insomnia|keen eye|tinted lens
+165;ledyba;bug;flying;2;swarm|early bird|rattled
+166;ledian;bug;flying;2;swarm|early bird|iron fist
+167;spinarak;bug;poison;2;swarm|insomnia|sniper
+168;ariados;bug;poison;2;swarm|insomnia|sniper
+169;crobat;poison;flying;2;inner focus|infiltrator
+170;chinchou;water;electric;2;volt absorb|illuminate|water absorb
+171;lanturn;water;electric;2;volt absorb|illuminate|water absorb
+172;pichu;electric;;2;static|lightningrod
+173;cleffa;fairy;;2;cute charm|magic guard|friend guard
+174;igglybuff;normal;fairy;2;cute charm|competitive|friend guard
+175;togepi;fairy;;2;hustle|serene grace|super luck
+176;togetic;fairy;flying;2;hustle|serene grace|super luck
+177;natu;psychic;flying;2;synchronize|early bird|magic bounce
+178;xatu;psychic;flying;2;synchronize|early bird|magic bounce
+179;mareep;electric;;2;static|plus
+180;flaaffy;electric;;2;static|plus
+181;ampharos;electric;;2;static|plus
+182;bellossom;grass;;2;chlorophyll|healer
+183;marill;water;fairy;2;thick fat|huge power|sap sipper
+184;azumarill;water;fairy;2;thick fat|huge power|sap sipper
+185;sudowoodo;rock;;2;sturdy|rock head|rattled
+186;politoed;water;;2;water absorb|damp|drizzle
+187;hoppip;grass;flying;2;chlorophyll|leaf guard|infiltrator
+188;skiploom;grass;flying;2;chlorophyll|leaf guard|infiltrator
+189;jumpluff;grass;flying;2;chlorophyll|leaf guard|infiltrator
+190;aipom;normal;;2;run away|pickup|skill link
+191;sunkern;grass;;2;chlorophyll|solar power|early bird
+192;sunflora;grass;;2;chlorophyll|solar power|early bird
+193;yanma;bug;flying;2;speed boost|compoundeyes|frisk
+194;wooper;water;ground;2;damp|water absorb|unaware
+195;quagsire;water;ground;2;damp|water absorb|unaware
+196;espeon;psychic;;2;synchronize|magic bounce
+197;umbreon;dark;;2;synchronize|inner focus
+198;murkrow;dark;flying;2;insomnia|super luck|prankster
+199;slowking;water;psychic;2;oblivious|own tempo|regenerator
+200;misdreavus;ghost;;2;levitate
+201;unown;psychic;;2;levitate
+202;wobbuffet;psychic;;2;shadow tag|telepathy
+203;girafarig;normal;psychic;2;inner focus|early bird|sap sipper
+204;pineco;bug;;2;sturdy|overcoat
+205;forretress;bug;steel;2;sturdy|overcoat
+206;dunsparce;normal;;2;serene grace|run away|rattled
+207;gligar;ground;flying;2;hyper cutter|sand veil|immunity
+208;steelix;steel;ground;2;rock head|sturdy|sheer force
+209;snubbull;fairy;;2;intimidate|run away|rattled
+210;granbull;fairy;;2;intimidate|quick feet|rattled
+211;qwilfish;water;poison;2;poison point|swift swim|intimidate
+212;scizor;bug;steel;2;swarm|technician|light metal
+213;shuckle;bug;rock;2;sturdy|gluttony|contrary
+214;heracross;bug;fighting;2;swarm|guts|moxie
+215;sneasel;dark;ice;2;inner focus|keen eye|pickpocket
+216;teddiursa;normal;;2;pickup|quick feet|honey gather
+217;ursaring;normal;;2;guts|quick feet|unnerve
+218;slugma;fire;;2;magma armor|flame body|weak armor
+219;magcargo;fire;rock;2;magma armor|flame body|weak armor
+220;swinub;ice;ground;2;oblivious|snow cloak|thick fat
+221;piloswine;ice;ground;2;oblivious|snow cloak|thick fat
+222;corsola;water;rock;2;hustle|natural cure|regenerator
+223;remoraid;water;;2;hustle|sniper|moody
+224;octillery;water;;2;suction cups|sniper|moody
+225;delibird;ice;flying;2;vital spirit|hustle|insomnia
+226;mantine;water;flying;2;swift swim|water absorb|water veil
+227;skarmory;steel;flying;2;keen eye|sturdy|weak armor
+228;houndour;dark;fire;2;early bird|flash fire|unnerve
+229;houndoom;dark;fire;2;early bird|flash fire|unnerve
+230;kingdra;water;dragon;2;swift swim|sniper|damp
+231;phanpy;ground;;2;pickup|sand veil
+232;donphan;ground;;2;sturdy|sand veil
+233;porygon2;normal;;2;trace|download|analytic
+234;stantler;normal;;2;intimidate|frisk|sap sipper
+235;smeargle;normal;;2;own tempo|technician|moody
+236;tyrogue;fighting;;2;guts|steadfast|vital spirit
+237;hitmontop;fighting;;2;intimidate|technician|steadfast
+238;smoochum;ice;psychic;2;oblivious|forewarn|hydration
+239;elekid;electric;;2;static|vital spirit
+240;magby;fire;;2;flame body|vital spirit
+241;miltank;normal;;2;thick fat|scrappy|sap sipper
+242;blissey;normal;;2;natural cure|serene grace|healer
+243;raikou;electric;;2;pressure|inner focus
+244;entei;fire;;2;pressure|inner focus
+245;suicune;water;;2;pressure|inner focus
+246;larvitar;rock;ground;2;guts|sand veil
+247;pupitar;rock;ground;2;shed skin
+248;tyranitar;rock;dark;2;sand stream|unnerve
+249;lugia;psychic;flying;2;pressure|multiscale
+250;ho-oh;fire;flying;2;pressure|regenerator
+251;celebi;psychic;grass;2;natural cure
+252;treecko;grass;;3;overgrow|unburden
+253;grovyle;grass;;3;overgrow|unburden
+254;sceptile;grass;;3;overgrow|unburden
+255;torchic;fire;;3;blaze|speed boost
+256;combusken;fire;fighting;3;blaze|speed boost
+257;blaziken;fire;fighting;3;blaze|speed boost
+258;mudkip;water;;3;torrent|damp
+259;marshtomp;water;ground;3;torrent|damp
+260;swampert;water;ground;3;torrent|damp
+261;poochyena;dark;;3;run away|quick feet|rattled
+262;mightyena;dark;;3;intimidate|quick feet|moxie
+263;zigzagoon;normal;;3;pickup|gluttony|quick feet
+264;linoone;normal;;3;pickup|gluttony|quick feet
+265;wurmple;bug;;3;shield dust|run away
+266;silcoon;bug;;3;shed skin
+267;beautifly;bug;flying;3;swarm|rivalry
+268;cascoon;bug;;3;shed skin
+269;dustox;bug;poison;3;shield dust|compoundeyes
+270;lotad;water;grass;3;swift swim|rain dish|own tempo
+271;lombre;water;grass;3;swift swim|rain dish|own tempo
+272;ludicolo;water;grass;3;swift swim|rain dish|own tempo
+273;seedot;grass;;3;chlorophyll|early bird|pickpocket
+274;nuzleaf;grass;dark;3;chlorophyll|early bird|pickpocket
+275;shiftry;grass;dark;3;chlorophyll|early bird|pickpocket
+276;taillow;normal;flying;3;guts|scrappy
+277;swellow;normal;flying;3;guts|scrappy
+278;wingull;water;flying;3;keen eye|hydration|rain dish
+279;pelipper;water;flying;3;keen eye|drizzle|rain dish
+280;ralts;psychic;fairy;3;synchronize|trace|telepathy
+281;kirlia;psychic;fairy;3;synchronize|trace|telepathy
+282;gardevoir;psychic;fairy;3;synchronize|trace|telepathy
+283;surskit;bug;water;3;swift swim|rain dish
+284;masquerain;bug;flying;3;intimidate|unnerve
+285;shroomish;grass;;3;effect spore|poison heal|quick feet
+286;breloom;grass;fighting;3;effect spore|poison heal|technician
+287;slakoth;normal;;3;truant
+288;vigoroth;normal;;3;vital spirit
+289;slaking;normal;;3;truant
+290;nincada;bug;ground;3;compoundeyes|run away
+291;ninjask;bug;flying;3;speed boost|infiltrator
+292;shedinja;bug;ghost;3;wonder guard
+293;whismur;normal;;3;soundproof|rattled
+294;loudred;normal;;3;soundproof|scrappy
+295;exploud;normal;;3;soundproof|scrappy
+296;makuhita;fighting;;3;thick fat|guts|sheer force
+297;hariyama;fighting;;3;thick fat|guts|sheer force
+298;azurill;normal;fairy;3;thick fat|huge power|sap sipper
+299;nosepass;rock;;3;sturdy|magnet pull|sand force
+300;skitty;normal;;3;cute charm|normalize|wonder skin
+301;delcatty;normal;;3;cute charm|normalize|wonder skin
+302;sableye;dark;ghost;3;keen eye|stall|prankster
+303;mawile;steel;fairy;3;hyper cutter|intimidate|sheer force
+304;aron;steel;rock;3;sturdy|rock head|heavy metal
+305;lairon;steel;rock;3;sturdy|rock head|heavy metal
+306;aggron;steel;rock;3;sturdy|rock head|heavy metal
+307;meditite;fighting;psychic;3;pure power|telepathy
+308;medicham;fighting;psychic;3;pure power|telepathy
+309;electrike;electric;;3;static|lightningrod|minus
+310;manectric;electric;;3;static|lightningrod|minus
+311;plusle;electric;;3;plus|lightningrod
+312;minun;electric;;3;minus|volt absorb
+313;volbeat;bug;;3;illuminate|swarm|prankster
+314;illumise;bug;;3;oblivious|tinted lens|prankster
+315;roselia;grass;poison;3;natural cure|poison point|leaf guard
+316;gulpin;poison;;3;liquid ooze|sticky hold|gluttony
+317;swalot;poison;;3;liquid ooze|sticky hold|gluttony
+318;carvanha;water;dark;3;rough skin|speed boost
+319;sharpedo;water;dark;3;rough skin|speed boost
+320;wailmer;water;;3;water veil|oblivious|pressure
+321;wailord;water;;3;water veil|oblivious|pressure
+322;numel;fire;ground;3;oblivious|simple|own tempo
+323;camerupt;fire;ground;3;magma armor|solid rock|anger point
+324;torkoal;fire;;3;white smoke|drought|shell armor
+325;spoink;psychic;;3;thick fat|own tempo|gluttony
+326;grumpig;psychic;;3;thick fat|own tempo|gluttony
+327;spinda;normal;;3;own tempo|tangled feet|contrary
+328;trapinch;ground;;3;hyper cutter|arena trap|sheer force
+329;vibrava;ground;dragon;3;levitate
+330;flygon;ground;dragon;3;levitate
+331;cacnea;grass;;3;sand veil|water absorb
+332;cacturne;grass;dark;3;sand veil|water absorb
+333;swablu;normal;flying;3;natural cure|cloud nine
+334;altaria;dragon;flying;3;natural cure|cloud nine
+335;zangoose;normal;;3;immunity|toxic boost
+336;seviper;poison;;3;shed skin|infiltrator
+337;lunatone;rock;psychic;3;levitate
+338;solrock;rock;psychic;3;levitate
+339;barboach;water;ground;3;oblivious|anticipation|hydration
+340;whiscash;water;ground;3;oblivious|anticipation|hydration
+341;corphish;water;;3;hyper cutter|shell armor|adaptability
+342;crawdaunt;water;dark;3;hyper cutter|shell armor|adaptability
+343;baltoy;ground;psychic;3;levitate
+344;claydol;ground;psychic;3;levitate
+345;lileep;rock;grass;3;suction cups|storm drain
+346;cradily;rock;grass;3;suction cups|storm drain
+347;anorith;rock;bug;3;battle armor|swift swim
+348;armaldo;rock;bug;3;battle armor|swift swim
+349;feebas;water;;3;swift swim|oblivious|adaptability
+350;milotic;water;;3;marvel scale|competitive|cute charm
+351;castform;normal;;3;forecast
+352;kecleon;normal;;3;color change|protean
+353;shuppet;ghost;;3;insomnia|frisk|cursed body
+354;banette;ghost;;3;insomnia|frisk|cursed body
+355;duskull;ghost;;3;levitate|frisk
+356;dusclops;ghost;;3;pressure|frisk
+357;tropius;grass;flying;3;chlorophyll|solar power|harvest
+358;chimecho;psychic;;3;levitate
+359;absol;dark;;3;pressure|super luck|justified
+360;wynaut;psychic;;3;shadow tag|telepathy
+361;snorunt;ice;;3;inner focus|ice body|moody
+362;glalie;ice;;3;inner focus|ice body|moody
+363;spheal;ice;water;3;thick fat|ice body|oblivious
+364;sealeo;ice;water;3;thick fat|ice body|oblivious
+365;walrein;ice;water;3;thick fat|ice body|oblivious
+366;clamperl;water;;3;shell armor|rattled
+367;huntail;water;;3;swift swim|water veil
+368;gorebyss;water;;3;swift swim|hydration
+369;relicanth;water;rock;3;swift swim|rock head|sturdy
+370;luvdisc;water;;3;swift swim|hydration
+371;bagon;dragon;;3;rock head|sheer force
+372;shelgon;dragon;;3;rock head|overcoat
+373;salamence;dragon;flying;3;intimidate|moxie
+374;beldum;steel;psychic;3;clear body|light metal
+375;metang;steel;psychic;3;clear body|light metal
+376;metagross;steel;psychic;3;clear body|light metal
+377;regirock;rock;;3;clear body|sturdy
+378;regice;ice;;3;clear body|ice body
+379;registeel;steel;;3;clear body|light metal
+380;latias;dragon;psychic;3;levitate
+381;latios;dragon;psychic;3;levitate
+382;kyogre;water;;3;drizzle
+383;groudon;ground;;3;drought
+384;rayquaza;dragon;flying;3;air lock
+385;jirachi;steel;psychic;3;serene grace
+386;deoxys;psychic;;3;pressure
+387;turtwig;grass;;4;overgrow|shell armor
+388;grotle;grass;;4;overgrow|shell armor
+389;torterra;grass;ground;4;overgrow|shell armor
+390;chimchar;fire;;4;blaze|iron fist
+391;monferno;fire;fighting;4;blaze|iron fist
+392;infernape;fire;fighting;4;blaze|iron fist
+393;piplup;water;;4;torrent|defiant
+394;prinplup;water;;4;torrent|defiant
+395;empoleon;water;steel;4;torrent|defiant
+396;starly;normal;flying;4;keen eye|reckless
+397;staravia;normal;flying;4;intimidate|reckless
+398;staraptor;normal;flying;4;intimidate|reckless
+399;bidoof;normal;;4;simple|unaware|moody
+400;bibarel;normal;water;4;simple|unaware|moody
+401;kricketot;bug;;4;shed skin|run away
+402;kricketune;bug;;4;swarm|technician
+403;shinx;electric;;4;rivalry|intimidate|guts
+404;luxio;electric;;4;rivalry|intimidate|guts
+405;luxray;electric;;4;rivalry|intimidate|guts
+406;budew;grass;poison;4;natural cure|poison point|leaf guard
+407;roserade;grass;poison;4;natural cure|poison point|technician
+408;cranidos;rock;;4;mold breaker|sheer force
+409;rampardos;rock;;4;mold breaker|sheer force
+410;shieldon;rock;steel;4;sturdy|soundproof
+411;bastiodon;rock;steel;4;sturdy|soundproof
+412;burmy;bug;;4;shed skin|overcoat
+413;wormadam;bug;grass;4;anticipation|overcoat
+414;mothim;bug;flying;4;swarm|tinted lens
+415;combee;bug;flying;4;honey gather|hustle
+416;vespiquen;bug;flying;4;pressure|unnerve
+417;pachirisu;electric;;4;run away|pickup|volt absorb
+418;buizel;water;;4;swift swim|water veil
+419;floatzel;water;;4;swift swim|water veil
+420;cherubi;grass;;4;chlorophyll
+421;cherrim;grass;;4;flower gift
+422;shellos;water;;4;sticky hold|storm drain|sand force
+423;gastrodon;water;ground;4;sticky hold|storm drain|sand force
+424;ambipom;normal;;4;technician|pickup|skill link
+425;drifloon;ghost;flying;4;aftermath|unburden|flare boost
+426;drifblim;ghost;flying;4;aftermath|unburden|flare boost
+427;buneary;normal;;4;run away|klutz|limber
+428;lopunny;normal;;4;cute charm|klutz|limber
+429;mismagius;ghost;;4;levitate
+430;honchkrow;dark;flying;4;insomnia|super luck|moxie
+431;glameow;normal;;4;limber|own tempo|keen eye
+432;purugly;normal;;4;thick fat|own tempo|defiant
+433;chingling;psychic;;4;levitate
+434;stunky;poison;dark;4;stench|aftermath|keen eye
+435;skuntank;poison;dark;4;stench|aftermath|keen eye
+436;bronzor;steel;psychic;4;levitate|heatproof|heavy metal
+437;bronzong;steel;psychic;4;levitate|heatproof|heavy metal
+438;bonsly;rock;;4;sturdy|rock head|rattled
+439;mime jr.;psychic;fairy;4;soundproof|filter|technician
+440;happiny;normal;;4;natural cure|serene grace|friend guard
+441;chatot;normal;flying;4;keen eye|tangled feet|big pecks
+442;spiritomb;ghost;dark;4;pressure|infiltrator
+443;gible;dragon;ground;4;sand veil|rough skin
+444;gabite;dragon;ground;4;sand veil|rough skin
+445;garchomp;dragon;ground;4;sand veil|rough skin
+446;munchlax;normal;;4;pickup|thick fat|gluttony
+447;riolu;fighting;;4;steadfast|inner focus|prankster
+448;lucario;fighting;steel;4;steadfast|inner focus|justified
+449;hippopotas;ground;;4;sand stream|sand force
+450;hippowdon;ground;;4;sand stream|sand force
+451;skorupi;poison;bug;4;battle armor|sniper|keen eye
+452;drapion;poison;dark;4;battle armor|sniper|keen eye
+453;croagunk;poison;fighting;4;anticipation|dry skin|poison touch
+454;toxicroak;poison;fighting;4;anticipation|dry skin|poison touch
+455;carnivine;grass;;4;levitate
+456;finneon;water;;4;swift swim|storm drain|water veil
+457;lumineon;water;;4;swift swim|storm drain|water veil
+458;mantyke;water;flying;4;swift swim|water absorb|water veil
+459;snover;grass;ice;4;snow warning|soundproof
+460;abomasnow;grass;ice;4;snow warning|soundproof
+461;weavile;dark;ice;4;pressure|pickpocket
+462;magnezone;electric;steel;4;magnet pull|sturdy|analytic
+463;lickilicky;normal;;4;own tempo|oblivious|cloud nine
+464;rhyperior;ground;rock;4;lightningrod|solid rock|reckless
+465;tangrowth;grass;;4;chlorophyll|leaf guard|regenerator
+466;electivire;electric;;4;motor drive|vital spirit
+467;magmortar;fire;;4;flame body|vital spirit
+468;togekiss;fairy;flying;4;hustle|serene grace|super luck
+469;yanmega;bug;flying;4;speed boost|tinted lens|frisk
+470;leafeon;grass;;4;leaf guard|chlorophyll
+471;glaceon;ice;;4;snow cloak|ice body
+472;gliscor;ground;flying;4;hyper cutter|sand veil|poison heal
+473;mamoswine;ice;ground;4;oblivious|snow cloak|thick fat
+474;porygon-z;normal;;4;adaptability|download|analytic
+475;gallade;psychic;fighting;4;steadfast|justified
+476;probopass;rock;steel;4;sturdy|magnet pull|sand force
+477;dusknoir;ghost;;4;pressure|frisk
+478;froslass;ice;ghost;4;snow cloak|cursed body
+479;rotom;electric;ghost;4;levitate
+480;uxie;psychic;;4;levitate
+481;mesprit;psychic;;4;levitate
+482;azelf;psychic;;4;levitate
+483;dialga;steel;dragon;4;pressure|telepathy
+484;palkia;water;dragon;4;pressure|telepathy
+485;heatran;fire;steel;4;flash fire|flame body
+486;regigigas;normal;;4;slow start
+487;giratina;ghost;dragon;4;pressure|telepathy|levitate
+488;cresselia;psychic;;4;levitate
+489;phione;water;;4;hydration
+490;manaphy;water;;4;hydration
+491;darkrai;dark;;4;bad dreams
+492;shaymin;grass;;4;natural cure|serene grace
+493;arceus;normal;;4;multitype
+494;victini;psychic;fire;5;victory star
+495;snivy;grass;;5;overgrow|contrary
+496;servine;grass;;5;overgrow|contrary
+497;serperior;grass;;5;overgrow|contrary
+498;tepig;fire;;5;blaze|thick fat
+499;pignite;fire;fighting;5;blaze|thick fat
+500;emboar;fire;fighting;5;blaze|reckless
+501;oshawott;water;;5;torrent|shell armor
+502;dewott;water;;5;torrent|shell armor
+503;samurott;water;;5;torrent|shell armor
+504;patrat;normal;;5;run away|keen eye|analytic
+505;watchog;normal;;5;illuminate|keen eye|analytic
+506;lillipup;normal;;5;vital spirit|pickup|run away
+507;herdier;normal;;5;intimidate|sand rush|scrappy
+508;stoutland;normal;;5;intimidate|sand rush|scrappy
+509;purrloin;dark;;5;limber|unburden|prankster
+510;liepard;dark;;5;limber|unburden|prankster
+511;pansage;grass;;5;gluttony|overgrow
+512;simisage;grass;;5;gluttony|overgrow
+513;pansear;fire;;5;gluttony|blaze
+514;simisear;fire;;5;gluttony|blaze
+515;panpour;water;;5;gluttony|torrent
+516;simipour;water;;5;gluttony|torrent
+517;munna;psychic;;5;forewarn|synchronize|telepathy
+518;musharna;psychic;;5;forewarn|synchronize|telepathy
+519;pidove;normal;flying;5;big pecks|super luck|rivalry
+520;tranquill;normal;flying;5;big pecks|super luck|rivalry
+521;unfezant;normal;flying;5;big pecks|super luck|rivalry
+522;blitzle;electric;;5;lightningrod|motor drive|sap sipper
+523;zebstrika;electric;;5;lightningrod|motor drive|sap sipper
+524;roggenrola;rock;;5;sturdy|weak armor|sand force
+525;boldore;rock;;5;sturdy|weak armor|sand force
+526;gigalith;rock;;5;sturdy|sand stream|sand force
+527;woobat;psychic;flying;5;unaware|klutz|simple
+528;swoobat;psychic;flying;5;unaware|klutz|simple
+529;drilbur;ground;;5;sand rush|sand force|mold breaker
+530;excadrill;ground;steel;5;sand rush|sand force|mold breaker
+531;audino;normal;;5;healer|regenerator|klutz
+532;timburr;fighting;;5;guts|sheer force|iron fist
+533;gurdurr;fighting;;5;guts|sheer force|iron fist
+534;conkeldurr;fighting;;5;guts|sheer force|iron fist
+535;tympole;water;;5;swift swim|hydration|water absorb
+536;palpitoad;water;ground;5;swift swim|hydration|water absorb
+537;seismitoad;water;ground;5;swift swim|poison touch|water absorb
+538;throh;fighting;;5;guts|inner focus|mold breaker
+539;sawk;fighting;;5;sturdy|inner focus|mold breaker
+540;sewaddle;bug;grass;5;swarm|chlorophyll|overcoat
+541;swadloon;bug;grass;5;leaf guard|chlorophyll|overcoat
+542;leavanny;bug;grass;5;swarm|chlorophyll|overcoat
+543;venipede;bug;poison;5;poison point|swarm|speed boost
+544;whirlipede;bug;poison;5;poison point|swarm|speed boost
+545;scolipede;bug;poison;5;poison point|swarm|speed boost
+546;cottonee;grass;fairy;5;prankster|infiltrator|chlorophyll
+547;whimsicott;grass;fairy;5;prankster|infiltrator|chlorophyll
+548;petilil;grass;;5;chlorophyll|own tempo|leaf guard
+549;lilligant;grass;;5;chlorophyll|own tempo|leaf guard
+550;basculin;water;;5;reckless|rock head|adaptability|mold breaker
+551;sandile;ground;dark;5;intimidate|moxie|anger point
+552;krokorok;ground;dark;5;intimidate|moxie|anger point
+553;krookodile;ground;dark;5;intimidate|moxie|anger point
+554;darumaka;fire;;5;hustle|inner focus
+555;darmanitan;fire;;5;sheer force|zen mode
+556;maractus;grass;;5;water absorb|chlorophyll|storm drain
+557;dwebble;bug;rock;5;sturdy|shell armor|weak armor
+558;crustle;bug;rock;5;sturdy|shell armor|weak armor
+559;scraggy;dark;fighting;5;shed skin|moxie|intimidate
+560;scrafty;dark;fighting;5;shed skin|moxie|intimidate
+561;sigilyph;psychic;flying;5;wonder skin|magic guard|tinted lens
+562;yamask;ghost;;5;mummy
+563;cofagrigus;ghost;;5;mummy
+564;tirtouga;water;rock;5;solid rock|sturdy|swift swim
+565;carracosta;water;rock;5;solid rock|sturdy|swift swim
+566;archen;rock;flying;5;defeatist
+567;archeops;rock;flying;5;defeatist
+568;trubbish;poison;;5;stench|sticky hold|aftermath
+569;garbodor;poison;;5;stench|weak armor|aftermath
+570;zorua;dark;;5;illusion
+571;zoroark;dark;;5;illusion
+572;minccino;normal;;5;cute charm|technician|skill link
+573;cinccino;normal;;5;cute charm|technician|skill link
+574;gothita;psychic;;5;frisk|competitive|shadow tag
+575;gothorita;psychic;;5;frisk|competitive|shadow tag
+576;gothitelle;psychic;;5;frisk|competitive|shadow tag
+577;solosis;psychic;;5;overcoat|magic guard|regenerator
+578;duosion;psychic;;5;overcoat|magic guard|regenerator
+579;reuniclus;psychic;;5;overcoat|magic guard|regenerator
+580;ducklett;water;flying;5;keen eye|big pecks|hydration
+581;swanna;water;flying;5;keen eye|big pecks|hydration
+582;vanillite;ice;;5;ice body|snow cloak|weak armor
+583;vanillish;ice;;5;ice body|snow cloak|weak armor
+584;vanilluxe;ice;;5;ice body|snow warning|weak armor
+585;deerling;normal;grass;5;chlorophyll|sap sipper|serene grace
+586;sawsbuck;normal;grass;5;chlorophyll|sap sipper|serene grace
+587;emolga;electric;flying;5;static|motor drive
+588;karrablast;bug;;5;swarm|shed skin|no guard
+589;escavalier;bug;steel;5;swarm|shell armor|overcoat
+590;foongus;grass;poison;5;effect spore|regenerator
+591;amoonguss;grass;poison;5;effect spore|regenerator
+592;frillish;water;ghost;5;water absorb|cursed body|damp
+593;jellicent;water;ghost;5;water absorb|cursed body|damp
+594;alomomola;water;;5;healer|hydration|regenerator
+595;joltik;bug;electric;5;compoundeyes|unnerve|swarm
+596;galvantula;bug;electric;5;compoundeyes|unnerve|swarm
+597;ferroseed;grass;steel;5;iron barbs
+598;ferrothorn;grass;steel;5;iron barbs|anticipation
+599;klink;steel;;5;plus|minus|clear body
+600;klang;steel;;5;plus|minus|clear body
+601;klinklang;steel;;5;plus|minus|clear body
+602;tynamo;electric;;5;levitate
+603;eelektrik;electric;;5;levitate
+604;eelektross;electric;;5;levitate
+605;elgyem;psychic;;5;telepathy|synchronize|analytic
+606;beheeyem;psychic;;5;telepathy|synchronize|analytic
+607;litwick;ghost;fire;5;flash fire|flame body|infiltrator
+608;lampent;ghost;fire;5;flash fire|flame body|infiltrator
+609;chandelure;ghost;fire;5;flash fire|flame body|infiltrator
+610;axew;dragon;;5;rivalry|mold breaker|unnerve
+611;fraxure;dragon;;5;rivalry|mold breaker|unnerve
+612;haxorus;dragon;;5;rivalry|mold breaker|unnerve
+613;cubchoo;ice;;5;snow cloak|slush rush|rattled
+614;beartic;ice;;5;snow cloak|slush rush|swift swim
+615;cryogonal;ice;;5;levitate
+616;shelmet;bug;;5;hydration|shell armor|overcoat
+617;accelgor;bug;;5;hydration|sticky hold|unburden
+618;stunfisk;ground;electric;5;static|limber|sand veil
+619;mienfoo;fighting;;5;inner focus|regenerator|reckless
+620;mienshao;fighting;;5;inner focus|regenerator|reckless
+621;druddigon;dragon;;5;rough skin|sheer force|mold breaker
+622;golett;ground;ghost;5;iron fist|klutz|no guard
+623;golurk;ground;ghost;5;iron fist|klutz|no guard
+624;pawniard;dark;steel;5;defiant|inner focus|pressure
+625;bisharp;dark;steel;5;defiant|inner focus|pressure
+626;bouffalant;normal;;5;reckless|sap sipper|soundproof
+627;rufflet;normal;flying;5;keen eye|sheer force|hustle
+628;braviary;normal;flying;5;keen eye|sheer force|defiant
+629;vullaby;dark;flying;5;big pecks|overcoat|weak armor
+630;mandibuzz;dark;flying;5;big pecks|overcoat|weak armor
+631;heatmor;fire;;5;gluttony|flash fire|white smoke
+632;durant;bug;steel;5;swarm|hustle|truant
+633;deino;dark;dragon;5;hustle
+634;zweilous;dark;dragon;5;hustle
+635;hydreigon;dark;dragon;5;levitate
+636;larvesta;bug;fire;5;flame body|swarm
+637;volcarona;bug;fire;5;flame body|swarm
+638;cobalion;steel;fighting;5;justified
+639;terrakion;rock;fighting;5;justified
+640;virizion;grass;fighting;5;justified
+641;tornadus;flying;;5;prankster|defiant|regenerator
+642;thundurus;electric;flying;5;prankster|defiant|volt absorb
+643;reshiram;dragon;fire;5;turboblaze
+644;zekrom;dragon;electric;5;teravolt
+645;landorus;ground;flying;5;sand force|sheer force|intimidate
+646;kyurem;dragon;ice;5;pressure|teravolt|turboblaze
+647;keldeo;water;fighting;5;justified
+648;meloetta;normal;psychic;5;serene grace
+649;genesect;bug;steel;5;download
+650;chespin;grass;;6;overgrow|bulletproof
+651;quilladin;grass;;6;overgrow|bulletproof
+652;chesnaught;grass;fighting;6;overgrow|bulletproof
+653;fennekin;fire;;6;blaze|magician
+654;braixen;fire;;6;blaze|magician
+655;delphox;fire;psychic;6;blaze|magician
+656;froakie;water;;6;torrent|protean
+657;frogadier;water;;6;torrent|protean
+658;greninja;water;dark;6;torrent|protean|battle bond
+659;bunnelby;normal;;6;pickup|cheek pouch|huge power
+660;diggersby;normal;ground;6;pickup|cheek pouch|huge power
+661;fletchling;normal;flying;6;big pecks|gale wings
+662;fletchinder;fire;flying;6;flame body|gale wings
+663;talonflame;fire;flying;6;flame body|gale wings
+664;scatterbug;bug;;6;shield dust|compoundeyes|friend guard
+665;spewpa;bug;;6;shed skin|friend guard
+666;vivillon;bug;flying;6;shield dust|compoundeyes|friend guard
+667;litleo;fire;normal;6;rivalry|unnerve|moxie
+668;pyroar;fire;normal;6;rivalry|unnerve|moxie
+669;flabébé;fairy;;6;flower veil|symbiosis
+670;floette;fairy;;6;flower veil|symbiosis
+671;florges;fairy;;6;flower veil|symbiosis
+672;skiddo;grass;;6;sap sipper|grass pelt
+673;gogoat;grass;;6;sap sipper|grass pelt
+674;pancham;fighting;;6;iron fist|mold breaker|scrappy
+675;pangoro;fighting;dark;6;iron fist|mold breaker|scrappy
+676;furfrou;normal;;6;fur coat
+677;espurr;psychic;;6;keen eye|infiltrator|own tempo
+678;meowstic;psychic;;6;keen eye|infiltrator|prankster|competitive
+679;honedge;steel;ghost;6;no guard
+680;doublade;steel;ghost;6;no guard
+681;aegislash;steel;ghost;6;stance change
+682;spritzee;fairy;;6;healer|aroma veil
+683;aromatisse;fairy;;6;healer|aroma veil
+684;swirlix;fairy;;6;sweet veil|unburden
+685;slurpuff;fairy;;6;sweet veil|unburden
+686;inkay;dark;psychic;6;contrary|suction cups|infiltrator
+687;malamar;dark;psychic;6;contrary|suction cups|infiltrator
+688;binacle;rock;water;6;tough claws|sniper|pickpocket
+689;barbaracle;rock;water;6;tough claws|sniper|pickpocket
+690;skrelp;poison;water;6;poison point|poison touch|adaptability
+691;dragalge;poison;dragon;6;poison point|poison touch|adaptability
+692;clauncher;water;;6;mega launcher
+693;clawitzer;water;;6;mega launcher
+694;helioptile;electric;normal;6;dry skin|sand veil|solar power
+695;heliolisk;electric;normal;6;dry skin|sand veil|solar power
+696;tyrunt;rock;dragon;6;strong jaw|sturdy
+697;tyrantrum;rock;dragon;6;strong jaw|rock head
+698;amaura;rock;ice;6;refrigerate|snow warning
+699;aurorus;rock;ice;6;refrigerate|snow warning
+700;sylveon;fairy;;6;cute charm|pixilate
+701;hawlucha;fighting;flying;6;limber|unburden|mold breaker
+702;dedenne;electric;fairy;6;cheek pouch|pickup|plus
+703;carbink;rock;fairy;6;clear body|sturdy
+704;goomy;dragon;;6;sap sipper|hydration|gooey
+705;sliggoo;dragon;;6;sap sipper|hydration|gooey
+706;goodra;dragon;;6;sap sipper|hydration|gooey
+707;klefki;steel;fairy;6;prankster|magician
+708;phantump;ghost;grass;6;natural cure|frisk|harvest
+709;trevenant;ghost;grass;6;natural cure|frisk|harvest
+710;pumpkaboo;ghost;grass;6;pickup|frisk|insomnia
+711;gourgeist;ghost;grass;6;pickup|frisk|insomnia
+712;bergmite;ice;;6;own tempo|ice body|sturdy
+713;avalugg;ice;;6;own tempo|ice body|sturdy
+714;noibat;flying;dragon;6;frisk|infiltrator|telepathy
+715;noivern;flying;dragon;6;frisk|infiltrator|telepathy
+716;xerneas;fairy;;6;fairy aura
+717;yveltal;dark;flying;6;dark aura
+718;zygarde;dragon;ground;6;aura break|power construct
+719;diancie;rock;fairy;6;clear body
+720;hoopa;psychic;ghost;6;magician
+721;volcanion;fire;water;6;water absorb
+722;rowlet;grass;flying;7;overgrow|long reach
+723;dartrix;grass;flying;7;overgrow|long reach
+724;decidueye;grass;ghost;7;overgrow|long reach
+725;litten;fire;;7;blaze|intimidate
+726;torracat;fire;;7;blaze|intimidate
+727;incineroar;fire;dark;7;blaze|intimidate
+728;popplio;water;;7;torrent|liquid voice
+729;brionne;water;;7;torrent|liquid voice
+730;primarina;water;fairy;7;torrent|liquid voice
+731;pikipek;normal;flying;7;keen eye|skill link|pickup
+732;trumbeak;normal;flying;7;keen eye|skill link|pickup
+733;toucannon;normal;flying;7;keen eye|skill link|sheer force
+734;yungoos;normal;;7;stakeout|strong jaw|adaptability
+735;gumshoos;normal;;7;stakeout|strong jaw|adaptability
+736;grubbin;bug;;7;swarm
+737;charjabug;bug;electric;7;battery
+738;vikavolt;bug;electric;7;levitate
+739;crabrawler;fighting;;7;hyper cutter|iron fist|anger point
+740;crabominable;fighting;ice;7;hyper cutter|iron fist|anger point
+741;oricorio;fire;flying;7;dancer
+742;cutiefly;bug;fairy;7;honey gather|shield dust|sweet veil
+743;ribombee;bug;fairy;7;honey gather|shield dust|sweet veil
+744;rockruff;rock;;7;keen eye|vital spirit|steadfast
+745;lycanroc;rock;;7;keen eye|sand rush|steadfast|vital spirit|no guard
+746;wishiwashi;water;;7;schooling
+747;mareanie;poison;water;7;merciless|limber|regenerator
+748;toxapex;poison;water;7;merciless|limber|regenerator
+749;mudbray;ground;;7;own tempo|stamina|inner focus
+750;mudsdale;ground;;7;own tempo|stamina|inner focus
+751;dewpider;water;bug;7;water bubble|water absorb
+752;araquanid;water;bug;7;water bubble|water absorb
+753;fomantis;grass;;7;leaf guard|contrary
+754;lurantis;grass;;7;leaf guard|contrary
+755;morelull;grass;fairy;7;illuminate|effect spore|rain dish
+756;shiinotic;grass;fairy;7;illuminate|effect spore|rain dish
+757;salandit;poison;fire;7;corrosion|oblivious
+758;salazzle;poison;fire;7;corrosion|oblivious
+759;stufful;normal;fighting;7;fluffy|klutz|cute charm
+760;bewear;normal;fighting;7;fluffy|klutz|unnerve
+761;bounsweet;grass;;7;leaf guard|oblivious|sweet veil
+762;steenee;grass;;7;leaf guard|oblivious|sweet veil
+763;tsareena;grass;;7;leaf guard|queenly majesty|sweet veil
+764;comfey;fairy;;7;flower veil|triage|natural cure
+765;oranguru;normal;psychic;7;inner focus|telepathy|symbiosis
+766;passimian;fighting;;7;receiver|defiant
+767;wimpod;bug;water;7;wimp out
+768;golisopod;bug;water;7;emergency exit
+769;sandygast;ghost;ground;7;water compaction|sand veil
+770;palossand;ghost;ground;7;water compaction|sand veil
+771;pyukumuku;water;;7;innards out|unaware
+772;type: null;normal;;7;battle armor
+773;silvally;normal;;7;rks system
+774;minior;rock;flying;7;shields down
+775;komala;normal;;7;comatose
+776;turtonator;fire;dragon;7;shell armor
+777;togedemaru;electric;steel;7;iron barbs|lightningrod|sturdy
+778;mimikyu;ghost;fairy;7;disguise
+779;bruxish;water;psychic;7;dazzling|strong jaw|wonder skin
+780;drampa;normal;dragon;7;berserk|sap sipper|cloud nine
+781;dhelmise;ghost;grass;7;steelworker
+782;jangmo-o;dragon;;7;bulletproof|soundproof|overcoat
+783;hakamo-o;dragon;fighting;7;bulletproof|soundproof|overcoat
+784;kommo-o;dragon;fighting;7;bulletproof|soundproof|overcoat
+785;tapu koko;electric;fairy;7;electric surge|telepathy
+786;tapu lele;psychic;fairy;7;psychic surge|telepathy
+787;tapu bulu;grass;fairy;7;grassy surge|telepathy
+788;tapu fini;water;fairy;7;misty surge|telepathy
+789;cosmog;psychic;;7;unaware
+790;cosmoem;psychic;;7;sturdy
+791;solgaleo;psychic;steel;7;full metal body
+792;lunala;psychic;ghost;7;shadow shield
+793;nihilego;rock;poison;7;beast boost
+794;buzzwole;bug;fighting;7;beast boost
+795;pheromosa;bug;fighting;7;beast boost
+796;xurkitree;electric;;7;beast boost
+797;celesteela;steel;flying;7;beast boost
+798;kartana;grass;steel;7;beast boost
+799;guzzlord;dark;dragon;7;beast boost
+800;necrozma;psychic;;7;prism armor
+801;magearna;steel;fairy;7;soul-heart

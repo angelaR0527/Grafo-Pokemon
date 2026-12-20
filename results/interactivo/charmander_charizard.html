@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafo de Pokémon</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; min-height: 760px; display: flex; flex-direction: column;
+         font-family: Ubuntu, "Segoe UI", system-ui, sans-serif; color: #1c2433;
+         background: #eaeff7; color-scheme: light; }
+
+  /* Cabecera: el degradado va del color del tipo del origen al del destino (ver JavaScript) */
+  header { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center;
+           justify-content: space-between; padding: 14px 24px 18px; color: #fff; }
+  h1 { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+       font-size: 30px; line-height: 1.1; }
+  .retrato { width: 84px; height: 84px; border-radius: 50%; background: #ffffffe6;
+             box-shadow: 0 3px 10px #0004; image-rendering: pixelated; }
+  .flecha { font-size: 34px; margin: 0 6px; opacity: .85; }
+  .tipo { display: inline-block; padding: 3px 10px; margin: 5px 5px 0 0; border-radius: 20px;
+          font-size: 12px; font-weight: bold; line-height: 1.3; }
+  h1 .tipos { display: block; }
+
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; }
+  .controles label { font-size: 13px; font-weight: bold; }
+  select, button { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid #b9c4d6;
+                   border-radius: 10px; background: #fff; color: #1c2433; cursor: pointer; }
+  select { display: block; margin-top: 4px; border-color: transparent; box-shadow: 0 2px 6px #0003; }
+  button { font-weight: bold; box-shadow: 0 1px 3px #0002; }
+  button:hover, select:hover { background: #f0f5ff; }
+  :focus-visible { outline: 3px solid #f2a600; outline-offset: 2px; }
+
+  .leyenda { background: #fff; color: #1c2433; border-radius: 14px; padding: 12px 16px;
+             font-size: 14px; box-shadow: 0 3px 12px #0003; }
+  .leyenda div + div { margin-top: 8px; }
+  .leyenda b { margin-right: 14px; }
+  .aro { display: inline-block; width: 16px; height: 16px; border: 3px solid; border-radius: 50%;
+         background: #fff; vertical-align: -3px; margin-right: 6px; }
+  #escala { display: inline-block; width: 190px; height: 14px; border-radius: 7px;
+            vertical-align: -2px; margin: 0 8px; }
+  .nota { font-size: 12px; color: #4b566b; }
+
+  .tarjeta { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #1c243318; overflow: hidden; }
+  .tabla { margin: 14px 24px 10px; align-self: flex-start; max-width: calc(100% - 48px); overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 7px 20px 7px 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-size: 13px; color: #4b566b; background: #f6f8fc; }
+  th:first-child, td:first-child { text-align: left; }
+  /* --algoritmo: color de cada algoritmo, el mismo que en las gráficas */
+  td:first-child { border-left: 6px solid var(--algoritmo); font-weight: bold; }
+  tbody tr { cursor: pointer; border-top: 1px solid #e6ebf3; }
+  tbody tr:hover { background: #f6f8fc; }
+  tbody tr.elegido { background: var(--suave); font-weight: bold; }
+
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 24px 8px; }
+  #aviso { flex: 1; font-size: 13px; color: #4b566b; }
+
+  #zona { flex: 1; min-height: 300px; margin: 0 24px; background-color: #f9fbff;
+          background-image: radial-gradient(#cfd9ea 1.3px, transparent 1.3px); background-size: 24px 24px; }
+  svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+        user-select: none; }
+  svg.moviendo { cursor: grabbing; }
+  .nodo, .abreviado { cursor: pointer; }
+  .nodo .aro-nodo { stroke-width: 5; }
+  .nodo:hover .aro-nodo, .nodo:focus .aro-nodo { stroke-width: 8; }
+  .nodo:focus { outline: none; }
+  .nodo image { image-rendering: pixelated; pointer-events: none; transition: transform .15s; }
+  .nodo:hover image { transform: scale(1.1); }
+  @media (prefers-reduced-motion: reduce) { .nodo image { transition: none; } }
+  svg text { font-size: 14px; text-anchor: middle; pointer-events: none; fill: #1c2433; }
+  /* Borde claro alrededor del nombre: se lee aunque pase una línea por debajo */
+  .nodo text { font-size: 15px; font-weight: bold; paint-order: stroke; stroke: #f9fbff; stroke-width: 5px; }
+
+  #ficha { position: fixed; max-width: 320px; padding: 12px 16px; font-size: 14px; line-height: 1.5;
+           background: #fff; border-top: 6px solid #4b566b; border-radius: 10px;
+           box-shadow: 0 6px 24px #1c243350; pointer-events: none; z-index: 5; }
+  #ficha strong { font-size: 17px; }
+  footer { padding: 8px 24px 12px; font-size: 12px; color: #4b566b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="titulo"></h1>
+    <div class="controles">
+      <label>Algoritmo
+        <select id="algoritmo">
+          <option value="Dijkstra">Dijkstra (menor coste)</option>
+          <option value="BFS">BFS (menos saltos)</option>
+          <option value="DFS">DFS (en profundidad)</option>
+        </select></label>
+      <label>Criterio de conexión
+        <select id="criterio">
+          <option value="base">Base (tipo, habilidad o generación)</option>
+          <option value="sin_generacion">Sin generación (tipo o habilidad)</option>
+          <option value="solo_tipos">Solo tipos</option>
+        </select></label>
+      <label>Pesos
+        <select id="pesos">
+          <option value="base">Base</option>
+          <option value="habilidades_dominantes">Habilidades dominantes</option>
+        </select></label>
+    </div>
+  </div>
+  <div class="leyenda">
+    <div><span class="aro" id="aroOrigen"></span><b>Origen</b><span class="aro" id="aroIntermedio"></span><b>Intermedio</b><span class="aro" id="aroDestino"></span><b>Destino</b></div>
+    <div><b style="margin-right:6px">Afinidad</b>0 %<span id="escala"></span>100 %</div>
+    <div class="nota">Rojo = poco parecidos · verde = muy parecidos<br>afinidad = 100·(170 − peso) / 169</div>
+  </div>
+</header>
+
+<div class="tarjeta tabla">
+<table>
+  <thead><tr><th>Algoritmo</th><th>Coste</th><th>Saltos</th><th>Afinidad media</th><th>Nodos visitados</th><th>Tiempo (ms)</th></tr></thead>
+  <tbody id="comparacion"></tbody>
+</table>
+</div>
+
+<div class="barra">
+  <div id="aviso">Arrastra los Pokémon o el fondo · rueda = zoom · pasa el ratón por un Pokémon o una línea para ver sus datos</div>
+  <button id="completo"></button>
+  <button id="recolocar">Recolocar</button>
+</div>
+<div id="zona" class="tarjeta">
+  <svg id="lienzo" role="group" aria-label="Camino encontrado"></svg>
+</div>
+<footer>Tiempo: media de 100 repeticiones, solo vale el orden de magnitud. Sprites: PokeAPI, © Nintendo / Game Freak.</footer>
+<div id="ficha" hidden></div>
+
+<script>
+"use strict";
+// Datos de la consulta: los escribe src_python/interactivo.py
+const D = {"origen":0,"destino":1,"caminos":{"Dijkstra|base|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":3,"tiempo":0.00232},"BFS|base|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":6,"tiempo":0.00126},"DFS|base|base":{"nodos":[0,2,3,4,5,1],"pesos":[160.0,70.0,70.0,160.0,70.0],"coste":530.0,"visitados":6,"tiempo":0.000215},"Dijkstra|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":3,"tiempo":0.002291},"BFS|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":6,"tiempo":0.001268},"DFS|base|habilidades_dominantes":{"nodos":[0,2,3,4,5,1],"pesos":[160.0,20.0,20.0,160.0,20.0],"coste":380.0,"visitados":6,"tiempo":0.000173},"Dijkstra|sin_generacion|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":3,"tiempo":0.000923},"BFS|sin_generacion|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":3,"tiempo":0.000282},"DFS|sin_generacion|base":{"nodos":[0,5,1],"pesos":[70.0,70.0],"coste":140.0,"visitados":3,"tiempo":0.000145},"Dijkstra|sin_generacion|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":3,"tiempo":0.00093},"BFS|sin_generacion|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":3,"tiempo":0.000274},"DFS|sin_generacion|habilidades_dominantes":{"nodos":[0,5,1],"pesos":[20.0,20.0],"coste":40.0,"visitados":3,"tiempo":0.000135},"Dijkstra|solo_tipos|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":3,"tiempo":0.000847},"BFS|solo_tipos|base":{"nodos":[0,1],"pesos":[70.0],"coste":70.0,"visitados":3,"tiempo":0.000264},"DFS|solo_tipos|base":{"nodos":[0,5,1],"pesos":[70.0,70.0],"coste":140.0,"visitados":3,"tiempo":0.000136},"Dijkstra|solo_tipos|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":3,"tiempo":0.000846},"BFS|solo_tipos|habilidades_dominantes":{"nodos":[0,1],"pesos":[20.0],"coste":20.0,"visitados":3,"tiempo":0.000275},"DFS|solo_tipos|habilidades_dominantes":{"nodos":[0,5,1],"pesos":[20.0,20.0],"coste":40.0,"visitados":3,"tiempo":0.000134}},"pokemon":[{"nombre":"Charmander","numero":4,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAIOYsQEBAYi7QxrO6LKQDeUjnmOQDmrFr2pAD/lEH/xWL/1Qj/1Xv///8NIPGPAAAAAXRSTlMAQObYZgAAAchJREFUWMPtlb9Lw0AUx49A7FwQB6dyYggdOol/h8ulpaDDQY4QF7dQ6FSwHILgFgouFsxwgoOj/gFFyCwi3CJ08a/wXX6s3ouTyH2HJMP75N67+753hDg5OTk5/UntxKxbfKpUJ+JcgQYdFnh5/g2wxgPpg1JFJwD+n6oCn9OeAfoCDxwDcNeP8MAXAI8HHYChAXZb4MIa7+8DcH/U1jC3A9UxiC6A2dS4AXq39hqmsEAccfgCB/bKGytAwasjwQlj3KywsWV0QijNIhEzpQywebUAXsyCmIkADFJAHVlWWjbWSxUfFlQI2ChKSJbP85+BACI5xINM3fNNaSnCC0QjbjZ2VtoAQ8SJFIJVBzFblTmxErGUy7TuoF6+yqwH4UVav7ctl43t9iMTrXXbcv4YYfBTAzRzw39CA3VOPmIa+NcAXDXAFANAvP6oAWYMZRMzwJspwmeYceMXJqUlmJVBayQIQCVaS3DrGhyYLDBTYyKlAQqwlRxggHUNiEDIBWouFaGUEfRPKBeYceZBQ4QyAoOHlyeo0Qepc3oID4aLB8D0TiQ4crZ6dXNOFRYYnVVTL0LfKR6l1Wu7/ex2vVM6IE5OTk7/Ud/V9spBc5Q2fAAAAABJRU5ErkJggg==","x":49.0,"y":50.0,"radio":23.7}},{"nombre":"Charizard","numero":6,"tipos":["fire","flying"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAAAIQVIgc5RiYmKDMRjNUkHNzc3mQRDugynutFru3nv2pBD/1RD////8tlCXAAAAAXRSTlMAQObYZgAABLNJREFUWMPtmD1r5EYYx2eOyGypWfAkcsDYc9hwZdYfIl3QBiROgYBl0ARdwGCISRd8nQq72IAG5q5y4SJKHwj7Ba7Z3oVVGPLS+TPkeWak3dXbxttdcVN4kff56fk/r6tdQj6dj/NcbWk/uhpth4yyLNvOxdbA6EO2ZRg32XbE6Pp+cYWqgmeZBxB1WX4AwCn8Z9ij1WhR3htAPgMIAchuSoybpvkpcYJgs58oJ6ObmzLDuD2tgkjrfJgIfEcDsFg8ZNcAcG2POh3Sr/NIJ2RUQggL1ITGQRBq1R+ME+HtTMwPWQlRA8DGQohQ617C2ANAbhZliQCJZmB+cjI5flec9gmaMW4AcAE+EBijPRLFXY+DX+F2HAFI68P9lQVenhgiVd0MabAXhxA0ya7LB9NMS+DkWHUFoQMhvBwnorxvA7pdDCcVS4CMvn9NyFoMqKkdtXNmgcO8qvezAePbsQrWgFd5u+kqQLyyQGJkAlClqRN1KNYBEkofsWHAkUIcfWuA3AKJTxwlloBopQmBMDZQbq+B4EamAYRoRY0hIADdI13rQibhMEBRkYzFkY6Bq1zEUqwBzTTRMwRcEUGYR5KZVomtIhuEEM2oKwAa9gW8hRki1LMOaqAZNQJc7kbwT3hLYhE8UDepNJlXG9taDDxQWrvkhThku1hlBZ1XAQcUXo7dZt0OUxi3GSEvmAeTBEFDzibm1icTQsY9AM7nzKXM7AlmgJfgDf4egIQ24Jx5ZqKnLLWbhWHIk8mxZGMEwEULiO0KyqWsdhHHBB1gOYTfAxCvWlpSWhcaF4YghEs5TvqBN7/l6RqAnYriJRwfg2gCVKtCXaIUOeWWmbExvgMusC4dIJQ6fjKrkdBdQ0R6ZipeuRi3JPFEf/UPRg0LPgFaK3Nh+1ZCP45b25KGSZCqKUx/mMg6VRo/GxzU5JNx3J7RFGXLJEAJNaDzqQGgj/hpe5HBid+a268yBcrcShN3u6tbfZFxAMKlfeDVQEJ2enY9yzIey2QpSCVOCGKsJtpVNCPgIQZRlT0ky6c14HccROAcAHcnTOfzP60HmVBQb4B2jjylzwF4G7rEm89XBK+BpAVQLZlLX+/nPv1xviQsAEGrDkAoI0HydzAj9L0B5sbFboSATlMp3e5nnIxxprm1Ny6mWBvIh1J9QBhKxnwbQuUCP9klTkqvB2Zb4Mv5ygVPPC2ndq66AGQwgPq8XwNmF6lCobpXErQpYWQFoKZE5zw29m96gOk+lDNqADpMphdo3ymcJaAN9AowebrMGdrL26HHJa1WADYtk9isvYrMSXX+ewPQEreALAaAHZixogb+qHocHQwpAkB/V7u4s0AMAzjkwAKF8VEUS+BdcTv4iIhzX1TnLrUdu1cMOrCTvVcBt0uAkU2AjGtAVgDb8JiLbSb3aiA1bcc2PRebrRTvVQAQsrft1obIzO/UEIEp2UAbNQAfBra4C4pnANWWwwcBKMct/3+Aylo0PNYH5krONj7d80aUeJWmm6L+7OIyXNOALpTaBHzz9U8/NwHYSZsA9u/+BXObIZ1vAiij64Wl/Ifwl/PHLb6isafHp78utvlSt+9+/si2AahL3U+/GHyM5z/tOd8zbwTGEwAAAABJRU5ErkJggg==","x":46.0,"y":48.0,"radio":45.1}},{"nombre":"Bulbasaur","numero":1,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAYSkoxc3M5lJRSYili1bRzrDGD7sWk1UGsADG9/3PNzc3uIDn/amL///87EAzGAAAAAXRSTlMAQObYZgAAAZ1JREFUWMPtlL9Lw0AUx9NUce1JwMGlLUfbrdAGcVAkl0fI5iSloxiOrg4hiJuWcP+AlPwLASm4lWzB0dG9/0HAunbwpbjfq6PcZ/5+8n5weZZlMBgMhv/F4b75KaOHj5L4ZppMWuT8Y1Gssge6gPmiSLKYINjtukBRvJ0kK5IQPrXHyGhwWxTZyz1BUGOlUjlQOyHRlwhDpSCUKq2FBWFqX6k5hKmU0Wkt6Hs6xwKgdsIqW8Q0IVQpoJBlSawdojmYKRz6+aMHXrYgCPZnqubh7HJZgtdPiALUwmYnTLTCxTpUoObrfAtCUISrZYAzRMtqCz7040S7pbM8kLjSvHoHANHXCx35C/Da0D8NfiyDO8yPGLjQhY7+dV/nUt512DdgiS4X+tfK/bzGBYEdcWhrhYbjv1aVC54D2BRBQAOnBeaAK7CKR/hHPYagwz0cgiAcyAg3KiQIhyZYrsQoD6I9BPAYh1oQQDlMgYw8K0Ch4bouRWhGtSCjll2WJeXqDYe8ZfUC7IYx0qlsMGbZm83Xfqee+HGDwWAwGP7KD5Vqm0oTWykbAAAAAElFTkSuQmCC","x":45.5,"y":46.5,"radio":19.2}},{"nombre":"Ivysaur","numero":2,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBAQQUoQSjkglIMxe1Jazb1irFp7MSl71XOD5tXVQVr/e3v/rKT///9RSlGzAAAAAXRSTlMAQObYZgAAAudJREFUWMPtlj9r20AYxiU7g6GLz5YNaUqJhcmQgnE4hGs8WRwasrniMB5jxA2mWzAiW7IFnA7BhHBjS/GgLZtBNNDNYLlfINHQkA/S96TQdJDP1tRFD0bG5v3d8/47kKJkypQp0//Recr4wryQCrmc+F/SAIWHy8nqIQ3wuJpcBSks3oSryV2w2B74EYaLebA8394gDIPJu+BnKmBxtT1wFYaPweIu8IvbAqswCIKLFEAgdLHcFij4ETD3/flW8fijD8TS3wzgJjzyzfYU+0IbATq4oYrSno5t3tkGyPMbzGnv1qY23cOdzYC6yznm11SozE99f/ICYLzOYiAIQwDtsY1jII/zUFMzuWaXc07LkQU9cjsAnB9V3Ba/5dMkIu+67hm/HlMKJj2D2r6PMW3Bf5zypAmqrt1yXVGDHXnYe5hWaP8U0zNuJ6aEMHWj4ykW8UaPIhvjFhdKLsIQ4ZAGNTDE0x7GRr/P+YC3efJSVSg2eig6HVgbw2M8PuNTfn20ZhLlPD38qtMaQvqnGoJS+v0+9Hp3un7atOp900ezmVlljmiwMTY4R5Itx9XjGSGex5ijVaiwsAfTpmxBNO87sQTQ1crQAnuMVPkteus5YDBjQwSAXemhTbfn2COjyABpWqXX1ci+PD7HPHE+lGDW691SnRBzEzCaESZEQKZOyHATwJwYcGKAMXlO+og5lsNMK7bQDxiTW3w4hMOPh42DGBBmG4AqhHi1+6c4JwE4sjnkPgPgzF4BSE2XA8/izLv75xioE2soBVQr6tDy10tfxRz0mqyGksOsv10l1okJnepK4ndEexy4D/W4gBPxLQOs4VDXYbwNXaQDIykJcH0RO+IaRDshPhYjVhF+mkXZYpBulA3UqpmMsKJW1xvrgQPRmih/fV/JQTmsqP5urO9S7hlSrykqQtG1gRmeKEpRcoVy6Omf9Yf8BCCVikqvy9wgjrWf5g1Ifd9ASiqpKeMzZcqUKUl/AAfJQdJ4sPfDAAAAAElFTkSuQmCC","x":48.0,"y":48.5,"radio":32.9}},{"nombre":"Venusaur","numero":3,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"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","x":47.5,"y":46.5,"radio":48.0}},{"nombre":"Charmeleon","numero":5,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAWv8QEBBqamqUIBC0i1q0tLTNOTnNrHvmzaz/QQD/Ukr/g2r/pAD/3in///8HxnTZAAAAAXRSTlMAQObYZgAAAr5JREFUWMPtlr9r20AUx8VhKBicf6HimloJDQiyZExqnBqsQCFEdHdLOxZUp29woVNp+x9EZPHQSeAMQXDDy9SlUHvI0ElQ09lgDS6kQwb33blN3NCTTtBueots8/3o/bp7z5ZVWmmllfYv7NZOQf2ruKB+GJirK03oobDN9XtI1jV3oPRgHlFliEPE2DwiD88w7qE50MI98cDDRgFgozG/xFPzHDDmty8LJNFDvO8U6AMVSRn8CXzTdyHGv/VhrK/qqdQ7N4FaRhtEg3MA45wZdEHaEtDPJrgj9QUOt8VkRDeBWjaznPO5VY36tfM8YDmHKIoGfSuLYQDd5u8v1T4BJP6alTYKD3au3x/lFXb9+PqO1kif9KtRVVtc5gTvQwLEwkUtidIoywujCoUhxi3oLojkZJKlr7QA1sLwGANKXP0ySJNoMNECngC+rgAOKqhaOk0GadTXXjcMLAKO6OGg7N5KOknHegc0k2wWkgmwmbp1K+l0nCb6ip6NFgC1mg3lrEnTcTTVOlgF+Ggp4C0EbCRjStNpBlCHFzOZQnj0CIKNkSBgPJ60tSmw5z+2rwDY+AQ0zVZOvrQnuhqxueN2FPDGpysB0JFH40M70QIdp25fAe7W6wvKOmm29YfvzmNuqTb4EvgezAmoxJ/1l7pOMVTWpAMC6rOA/FlenHG6GQHe7jvS+z0RdLY3bauJmevUplG5S3L/gIaf485IL3byFlYsAY8uBLirpM9Zdgx7CqBDJQKamuIwxwETCBTTwWhIAIUFB7mTkjomAemBPh/mzlg5KLm/T3tU0Ed/32AY09TjnAC46/v7+UO8oqYe62GLAAO9dU+oSawi4wZ6LivT+JW8yaifufRmW/ZDmAF8vsVVsdBwqdA2UY9nL+Fpo8gWunj4ZG4XAWbuplsEsGyXs2J/KwvKSyuttP9jPwHziFbKYe4VBQAAAABJRU5ErkJggg==","x":53.0,"y":50.0,"radio":34.0}}],"pesoMax":170.0,"pesoMin":1.0,"colorOrigen":"#2e7d32","colorIntermedio":"#1565c0","colorDestino":"#c62828","colorAlgoritmo":{"Dijkstra":"#257de0","BFS":"#f47230","DFS":"#00b894"},"coloresAfinidad":["#a50026","#a90426","#af0926","#b30d26","#b91326","#bd1726","#c21c27","#c62027","#cc2627","#d22b27","#d62f27","#da362a","#dc3b2c","#e0422f","#e24731","#e54e35","#e75337","#eb5a3a","#ee613e","#f16640","#f46d43","#f57245","#f67a49","#f67f4b","#f8864f","#f98e52","#f99355","#fa9b58","#fba05b","#fca85e","#fdad60","#fdb365","#fdb768","#fdbd6d","#fdc372","#fdc776","#fecc7b","#fed07e","#fed683","#feda86","#fee08b","#fee28f","#fee695","#feea9b","#feec9f","#fff0a6","#fff2aa","#fff6b0","#fff8b4","#fffcba","#feffbe","#fbfdba","#f7fcb4","#f4fab0","#eff8aa","#ecf7a6","#e8f59f","#e5f49b","#e0f295","#dcf08f","#d9ef8b","#d3ec87","#cfeb85","#c9e881","#c5e67e","#bfe47a","#bbe278","#b5df74","#afdd70","#abdb6d","#a5d86a","#a0d669","#98d368","#93d168","#8ccd67","#84ca66","#7fc866","#78c565","#73c264","#6bbf64","#66bd63","#5db961","#57b65f","#4eb15d","#45ad5b","#3faa59","#36a657","#30a356","#279f53","#219c52","#199750","#17934e","#148e4b","#118848","#0f8446","#0c7f43","#0a7b41","#07753e","#05713c","#026c39","#006837"],"diametro":104,"zoomSprite":0.85,"radioUtil":47.0,"maxNodos":6,"nodosInicio":3,"nodosFinal":2};
+
+const $ = id => document.getElementById(id);
+const lienzo = $("lienzo");
+const SVG = "http://www.w3.org/2000/svg";
+const R = D.diametro / 2;   // radio de los círculos
+const PASO = 190;           // distancia entre Pokémon vecinos
+const COLOR_TIPO = {
+  normal: "#9fa19f", fire: "#f0743a", water: "#4a90e2", electric: "#f2c21a", grass: "#56b04a",
+  ice: "#5cc7d0", fighting: "#d0523b", poison: "#a05cc0", ground: "#c9935a", flying: "#8aa7e8",
+  psychic: "#ef6a93", bug: "#9bb52a", rock: "#b5a267", ghost: "#6f5a9e", dragon: "#5b63d6",
+  dark: "#5d5466", steel: "#7d9aae", fairy: "#ee8fd0"};
+const formato = n => n.toLocaleString("es-ES", {maximumFractionDigits: 4});
+
+let verCompleto = false;    // caminos largos: abreviados o enteros
+let nodos = [], aristas = [];   // lo que está dibujado ahora
+let vista = {x: 0, y: 0, w: 1, h: 1};  // parte del dibujo que se ve (viewBox del SVG)
+
+// ------------------------------------------------------------------ utilidades
+
+// Crea un elemento SVG con sus atributos y lo añade a 'padre'
+function crear(tipo, atributos, padre, texto) {
+  const e = document.createElementNS(SVG, tipo);
+  for (const a in atributos) e.setAttribute(a, atributos[a]);
+  if (texto !== undefined) e.textContent = texto;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+const afinidad = peso => 100 * (D.pesoMax - peso) / (D.pesoMax - D.pesoMin);
+const caminoDe = algoritmo => D.caminos[`${algoritmo}|${$("criterio").value}|${$("pesos").value}`];
+// Mezcla dos colores "#rrggbb": parte = 1 da el primero y 0 el segundo
+function mezclar(a, b, parte) {
+  const canal = (c, i) => parseInt(c.slice(i, i + 2), 16);
+  return "#" + [1, 3, 5].map(i =>
+    Math.round(canal(a, i) * parte + canal(b, i) * (1 - parte)).toString(16).padStart(2, "0")).join("");
+}
+const colorTipo = t => COLOR_TIPO[t] || "#9fa19f";
+const mayuscula = t => t[0].toUpperCase() + t.slice(1);
+// Etiquetas de color con los tipos: fondo suave y letra oscura del mismo tono
+function etiquetasTipo(tipos) {
+  const grupo = document.createElement("span");
+  grupo.className = "tipos";
+  for (const t of tipos) {
+    const e = document.createElement("span");
+    e.className = "tipo";
+    e.textContent = mayuscula(t);
+    e.style.background = mezclar(colorTipo(t), "#ffffff", 0.35);
+    e.style.color = mezclar(colorTipo(t), "#10182a", 0.3);
+    grupo.append(e);
+  }
+  return grupo;
+}
+const comunes = (a, b) => a.filter(x => b.includes(x));
+
+// ------------------------------------------------------------------ qué se dibuja
+
+// Pasa el camino elegido a nodos con posición y aristas. Si es largo y no se ha pedido
+// completo, deja los primeros y los últimos con una caja "··· N Pokémon más ···" en medio.
+function prepararCamino() {
+  const camino = caminoDe($("algoritmo").value);
+  const n = camino.nodos.length;
+  const largo = n > D.maxNodos;
+  const abreviar = largo && !verCompleto;
+  $("completo").hidden = !largo;
+  $("completo").textContent = verCompleto ? "Ver abreviado" : `Ver los ${n} Pokémon`;
+
+  nodos = []; aristas = [];
+  camino.nodos.forEach((p, i) => {
+    if (abreviar && i >= D.nodosInicio && i < n - D.nodosFinal) {
+      if (i === D.nodosInicio) nodos.push({ocultos: n - D.nodosInicio - D.nodosFinal});
+      return;
+    }
+    const rol = n === 1 ? "origen = destino" : i === 0 ? "origen" : i === n - 1 ? "destino" : "";
+    nodos.push({pokemon: D.pokemon[p], rol, indice: i,
+      color: i === 0 ? D.colorOrigen : i === n - 1 ? D.colorDestino : D.colorIntermedio});
+  });
+  for (let k = 0; k + 1 < nodos.length; k++) {
+    const a = nodos[k], b = nodos[k + 1];
+    aristas.push({a, b, peso: a.ocultos || b.ocultos ? null : camino.pesos[a.indice]});
+  }
+
+  // En fila si son pocos; en zigzag (una fila a la derecha, la siguiente a la izquierda) si no
+  const columnas = nodos.length <= D.maxNodos ? nodos.length : Math.ceil(Math.sqrt(nodos.length * 2));
+  nodos.forEach((nodo, k) => {
+    const fila = Math.floor(k / columnas), c = k % columnas;
+    nodo.x = (fila % 2 ? columnas - 1 - c : c) * PASO;
+    nodo.y = fila * PASO;
+  });
+}
+
+// ------------------------------------------------------------------ dibujo
+
+function dibujar() {
+  ocultarFicha();
+  lienzo.replaceChildren();
+  prepararCamino();
+  if (!nodos.length) {
+    crear("text", {x: 0, y: 0}, lienzo, "No existe camino entre estos Pokémon con este criterio");
+    ponerVista(-400, -150, 800, 300);
+    return;
+  }
+  degradados = crear("defs", {}, lienzo);
+  for (const arista of aristas) dibujarArista(arista);
+  for (const nodo of nodos) dibujarNodo(nodo);
+  aristas.forEach(colocarArista);
+  centrar();
+}
+
+// Fondo suave del círculo: el color del tipo o, si tiene dos, un degradado entre ambos.
+// Cada combinación de tipos se crea una sola vez.
+let degradados;
+function fondoTipo(tipos) {
+  const id = "tipo-" + tipos.join("-");
+  if (!degradados.querySelector("#" + id)) {
+    const g = crear("linearGradient", {id, x1: 0, y1: 0, x2: 1, y2: 1}, degradados);
+    const [a, b] = [tipos[0], tipos[tipos.length - 1]].map(t => mezclar(colorTipo(t), "#ffffff", 0.38));
+    crear("stop", {offset: "35%", "stop-color": a}, g);
+    crear("stop", {offset: "65%", "stop-color": b}, g);
+  }
+  return `url(#${id})`;
+}
+
+function dibujarArista(arista) {
+  const g = crear("g", {}, lienzo);
+  arista.lineas = [];
+  if (arista.peso === null) {  // tramo abreviado
+    arista.lineas.push(crear("line", {stroke: "#8c8c8c", "stroke-width": 4, "stroke-dasharray": "12 8"}, g));
+    return;
+  }
+  const valor = afinidad(arista.peso);
+  const color = D.coloresAfinidad[Math.round(valor)];
+  // Línea gris debajo a modo de borde (los amarillos apenas se ven sobre blanco) y otra
+  // transparente y ancha encima, para que sea fácil acertar con el ratón
+  arista.lineas.push(crear("line", {stroke: "#595959", "stroke-width": 11}, g));
+  arista.lineas.push(crear("line", {stroke: color, "stroke-width": 8}, g));
+  arista.lineas.push(crear("line", {stroke: "transparent", "stroke-width": 34}, g));
+  arista.etiqueta = crear("g", {}, g);
+  crear("rect", {x: -41, y: -21, width: 82, height: 42, rx: 10, fill: "#fff", stroke: "#b9c4d6"}, arista.etiqueta);
+  crear("text", {y: -4, "font-weight": "bold"}, arista.etiqueta, `${Math.round(valor)} %`);
+  crear("text", {y: 14, style: "font-size:12px"}, arista.etiqueta, `peso ${formato(arista.peso)}`);
+  conFicha(g, () => fichaArista(arista));
+}
+
+function dibujarNodo(nodo) {
+  if (nodo.ocultos) {
+    const g = nodo.elemento = crear("g", {class: "abreviado", tabindex: 0, role: "button"}, lienzo);
+    crear("rect", {x: -72, y: -27, width: 144, height: 54, rx: 27, fill: "#fff", stroke: "#8793a6", "stroke-width": 2}, g);
+    crear("text", {y: -3}, g, `··· ${nodo.ocultos} más ···`);
+    crear("text", {y: 15, style: "font-size:12px"}, g, "clic para verlos");
+    g.addEventListener("keydown", e => { if (e.key === "Enter") alternarCompleto(); });
+  } else {
+    const p = nodo.pokemon, s = p.sprite;
+    const g = nodo.elemento = crear("g", {class: "nodo", tabindex: 0, role: "img", "aria-label": p.nombre}, lienzo);
+    crear("circle", {cy: 6, r: R + 3, fill: "#1c2433", opacity: 0.13}, g);  // sombra
+    crear("circle", {class: "aro-nodo", r: R, fill: s ? fondoTipo(p.tipos) : nodo.color, stroke: nodo.color}, g);
+    if (s) {  // centrado por su parte visible y reducido solo si no cabe en el círculo
+      const z = Math.min(D.zoomSprite, D.radioUtil / s.radio);
+      crear("image", {href: "data:image/png;base64," + s.png, x: -s.x * z, y: -s.y * z,
+                      width: 96 * z, height: 96 * z}, g);
+    }
+    crear("text", {y: R + 24, style: `fill:${nodo.color}`}, g, p.nombre);
+    if (nodo.rol) crear("text", {y: R + 41, style: `fill:${nodo.color}`}, g, `(${nodo.rol})`);
+    conFicha(g, () => fichaPokemon(nodo));
+  }
+  nodo.elemento.addEventListener("pointerdown", e => empezarArrastre(e, nodo));
+  colocarNodo(nodo);
+}
+
+const colocarNodo = n => n.elemento.setAttribute("transform", `translate(${n.x},${n.y})`);
+
+function colocarArista({a, b, lineas, etiqueta}) {
+  for (const l of lineas) {
+    l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
+    l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+  }
+  if (!etiqueta) return;
+  // Etiqueta a un lado de la línea, para no tapar su color: encima si es horizontal, a la
+  // derecha si es vertical
+  const dx = b.x - a.x, dy = b.y - a.y, largo = Math.hypot(dx, dy) || 1;
+  let nx = dy / largo, ny = -dx / largo;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx < 0)) { nx = -nx; ny = -ny; }
+  const separacion = 30 + 20 * Math.abs(nx);
+  etiqueta.setAttribute("transform",
+    `translate(${(a.x + b.x) / 2 + nx * separacion},${(a.y + b.y) / 2 + ny * separacion})`);
+}
+
+// Tabla con los tres algoritmos para el criterio y los pesos elegidos
+function actualizarTabla() {
+  const filas = ["Dijkstra", "BFS", "DFS"].map(algoritmo => {
+    const c = caminoDe(algoritmo), saltos = c.pesos.length;
+    const media = saltos ? c.pesos.reduce((s, p) => s + afinidad(p), 0) / saltos : null;
+    const tr = document.createElement("tr");
+    const valores = c.nodos.length
+      ? [algoritmo, formato(c.coste), formato(saltos), media === null ? "—" : `${Math.round(media)} %`,
+         formato(c.visitados), formato(c.tiempo)]
+      : [algoritmo, "sin camino", "—", "—", formato(c.visitados), formato(c.tiempo)];
+    for (const v of valores) tr.insertCell().textContent = v;
+    tr.style.setProperty("--algoritmo", D.colorAlgoritmo[algoritmo]);
+    tr.style.setProperty("--suave", mezclar(D.colorAlgoritmo[algoritmo], "#ffffff", 0.18));
+    tr.classList.toggle("elegido", algoritmo === $("algoritmo").value);
+    tr.onclick = () => { $("algoritmo").value = algoritmo; cambiarCamino(); };
+    return tr;
+  });
+  $("comparacion").replaceChildren(...filas);
+}
+
+// ------------------------------------------------------------------ ficha de datos
+
+// 'lineas' puede llevar textos o elementos ya creados (las etiquetas de tipo)
+function ponerFicha(titulo, color, lineas) {
+  const t = document.createElement("strong");
+  t.textContent = titulo;
+  $("ficha").style.borderTopColor = color;
+  $("ficha").replaceChildren(t, ...lineas.map(linea => {
+    const div = document.createElement("div");
+    div.append(linea);
+    return div;
+  }));
+}
+function fichaPokemon({pokemon: p, rol, indice}) {
+  ponerFicha(`${p.nombre} · nº ${p.numero}`, colorTipo(p.tipos[0]), [
+    etiquetasTipo(p.tipos), `Generación: ${p.generacion}`,
+    `Habilidades: ${p.habilidades.map(mayuscula).join(", ")}`,
+    `Posición en el camino: ${indice + 1}${rol ? ` (${rol})` : ""}`]);
+}
+function fichaArista({a, b, peso}) {
+  const p = a.pokemon, q = b.pokemon;
+  const tipos = comunes(p.tipos, q.tipos), habilidades = comunes(p.habilidades, q.habilidades);
+  ponerFicha(`${p.nombre} – ${q.nombre}`, D.coloresAfinidad[Math.round(afinidad(peso))], [
+    `Afinidad: ${Math.round(afinidad(peso))} %  (peso ${formato(peso)})`,
+    `Tipos en común: ${tipos.map(mayuscula).join(", ") || "ninguno"}`,
+    `Habilidades en común: ${habilidades.map(mayuscula).join(", ") || "ninguna"}`,
+    p.generacion === q.generacion ? `Misma generación (${p.generacion})`
+                                  : `Distinta generación (${p.generacion} y ${q.generacion})`]);
+}
+function ocultarFicha() { $("ficha").hidden = true; }
+function moverFicha(x, y) {
+  const f = $("ficha");
+  f.hidden = false;
+  f.style.left = Math.max(4, Math.min(x + 16, innerWidth - f.offsetWidth - 8)) + "px";
+  f.style.top = Math.max(4, Math.min(y + 16, innerHeight - f.offsetHeight - 8)) + "px";
+}
+function conFicha(elemento, rellenar) {
+  elemento.addEventListener("pointerenter", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointermove", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointerleave", ocultarFicha);
+  elemento.addEventListener("focus", () => {  // también con el tabulador
+    if (!elemento.matches(":focus-visible")) return;
+    const r = elemento.getBoundingClientRect();
+    rellenar(); moverFicha(r.right - 16, r.top);
+  });
+  elemento.addEventListener("blur", ocultarFicha);
+}
+
+// ------------------------------------------------------------------ zoom y arrastre
+
+function ponerVista(x, y, w, h) {
+  vista = {x, y, w, h};
+  lienzo.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+}
+// Encaja todo el camino; con pocos Pokémon no amplía de más
+function centrar() {
+  const xs = nodos.map(n => n.x), ys = nodos.map(n => n.y);
+  const x1 = Math.min(...xs) - 85, x2 = Math.max(...xs) + 85;
+  const y1 = Math.min(...ys) - 85, y2 = Math.max(...ys) + 110;
+  const w = Math.max(x2 - x1, 800), h = Math.max(y2 - y1, 230);
+  ponerVista((x1 + x2 - w) / 2, (y1 + y2 - h) / 2, w, h);
+}
+// Posición del ratón en coordenadas del dibujo
+function enDibujo(e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(lienzo.getScreenCTM().inverse());
+  return {x: p.x, y: p.y};
+}
+
+let arrastre = null;  // {nodo o null si es el fondo, punto inicial, si se ha movido}
+function empezarArrastre(e, nodo) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const p = enDibujo(e);
+  arrastre = {nodo, p, dx: nodo ? nodo.x - p.x : 0, dy: nodo ? nodo.y - p.y : 0,
+              cx: e.clientX, cy: e.clientY, movido: false};
+  lienzo.classList.add("moviendo");
+  ocultarFicha();
+}
+lienzo.addEventListener("pointerdown", e => empezarArrastre(e, null));
+addEventListener("pointermove", e => {
+  if (!arrastre) return;
+  // Menos de 4 píxeles cuenta como clic, no como arrastre
+  if (!arrastre.movido && Math.hypot(e.clientX - arrastre.cx, e.clientY - arrastre.cy) < 4) return;
+  arrastre.movido = true;
+  const p = enDibujo(e), nodo = arrastre.nodo;
+  if (nodo) {
+    nodo.x = p.x + arrastre.dx; nodo.y = p.y + arrastre.dy;
+    colocarNodo(nodo);
+    aristas.filter(a => a.a === nodo || a.b === nodo).forEach(colocarArista);
+  } else {
+    ponerVista(vista.x + arrastre.p.x - p.x, vista.y + arrastre.p.y - p.y, vista.w, vista.h);
+  }
+});
+function soltar(e) {
+  const a = arrastre;
+  arrastre = null;
+  lienzo.classList.remove("moviendo");
+  if (e.type === "pointerup" && a && !a.movido && a.nodo && a.nodo.ocultos) alternarCompleto();
+}
+addEventListener("pointerup", soltar);
+addEventListener("pointercancel", soltar);
+
+lienzo.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 1.15 : 1 / 1.15, w = vista.w * factor;
+  if (w < 200 || w > 30000) return;
+  const p = enDibujo(e);  // el punto bajo el ratón no se mueve
+  ponerVista(p.x - (p.x - vista.x) * factor, p.y - (p.y - vista.y) * factor, w, vista.h * factor);
+}, {passive: false});
+
+// ------------------------------------------------------------------ controles
+
+function cambiarCamino() { verCompleto = false; actualizarTabla(); dibujar(); }
+function alternarCompleto() { verCompleto = !verCompleto; dibujar(); }
+for (const id of ["algoritmo", "criterio", "pesos"]) $(id).addEventListener("change", cambiarCamino);
+$("completo").onclick = alternarCompleto;
+$("recolocar").onclick = dibujar;
+
+// Cabecera: origen y destino con su sprite y sus tipos, y un degradado entre sus colores,
+// oscurecidos para que el texto blanco se lea bien. Pasa por azul porque la mezcla directa
+// de dos tipos suele dar marrón.
+const [origen, destino] = [D.pokemon[D.origen], D.pokemon[D.destino]];
+document.title = `${origen.nombre} → ${destino.nombre}`;
+function presentar(p) {
+  const texto = document.createElement("span");
+  texto.append(p.nombre, etiquetasTipo(p.tipos));
+  if (!p.sprite) return [texto];
+  const imagen = new Image();
+  imagen.className = "retrato";
+  imagen.alt = "";
+  imagen.src = "data:image/png;base64," + p.sprite.png;
+  return [imagen, texto];
+}
+const flecha = document.createElement("span");
+flecha.className = "flecha";
+flecha.textContent = "→";
+$("titulo").append(...presentar(origen), flecha, ...presentar(destino));
+document.querySelector("header").style.background = `linear-gradient(100deg, ${
+  mezclar(colorTipo(origen.tipos[0]), "#4a1208", 0.55)}, #24407c 45%, ${mezclar(colorTipo(destino.tipos[0]), "#24407c", 0.75)})`;
+for (const rol of ["Origen", "Intermedio", "Destino"]) $("aro" + rol).style.borderColor = D["color" + rol];
+for (const [aro, color] of [["aroOrigen", D.colorOrigen], ["aroIntermedio", D.colorIntermedio], ["aroDestino", D.colorDestino]])
+  $(aro).nextElementSibling.style.color = color;
+$("escala").style.background = `linear-gradient(to right, ${D.coloresAfinidad.filter((_, i) => i % 10 === 0).join(",")})`;
+cambiarCamino();
+</script>
+</body>
+</html>

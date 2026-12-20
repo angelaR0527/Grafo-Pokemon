@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafo de Pokémon</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; min-height: 760px; display: flex; flex-direction: column;
+         font-family: Ubuntu, "Segoe UI", system-ui, sans-serif; color: #1c2433;
+         background: #eaeff7; color-scheme: light; }
+
+  /* Cabecera: el degradado va del color del tipo del origen al del destino (ver JavaScript) */
+  header { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center;
+           justify-content: space-between; padding: 14px 24px 18px; color: #fff; }
+  h1 { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+       font-size: 30px; line-height: 1.1; }
+  .retrato { width: 84px; height: 84px; border-radius: 50%; background: #ffffffe6;
+             box-shadow: 0 3px 10px #0004; image-rendering: pixelated; }
+  .flecha { font-size: 34px; margin: 0 6px; opacity: .85; }
+  .tipo { display: inline-block; padding: 3px 10px; margin: 5px 5px 0 0; border-radius: 20px;
+          font-size: 12px; font-weight: bold; line-height: 1.3; }
+  h1 .tipos { display: block; }
+
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; }
+  .controles label { font-size: 13px; font-weight: bold; }
+  select, button { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid #b9c4d6;
+                   border-radius: 10px; background: #fff; color: #1c2433; cursor: pointer; }
+  select { display: block; margin-top: 4px; border-color: transparent; box-shadow: 0 2px 6px #0003; }
+  button { font-weight: bold; box-shadow: 0 1px 3px #0002; }
+  button:hover, select:hover { background: #f0f5ff; }
+  :focus-visible { outline: 3px solid #f2a600; outline-offset: 2px; }
+
+  .leyenda { background: #fff; color: #1c2433; border-radius: 14px; padding: 12px 16px;
+             font-size: 14px; box-shadow: 0 3px 12px #0003; }
+  .leyenda div + div { margin-top: 8px; }
+  .leyenda b { margin-right: 14px; }
+  .aro { display: inline-block; width: 16px; height: 16px; border: 3px solid; border-radius: 50%;
+         background: #fff; vertical-align: -3px; margin-right: 6px; }
+  #escala { display: inline-block; width: 190px; height: 14px; border-radius: 7px;
+            vertical-align: -2px; margin: 0 8px; }
+  .nota { font-size: 12px; color: #4b566b; }
+
+  .tarjeta { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #1c243318; overflow: hidden; }
+  .tabla { margin: 14px 24px 10px; align-self: flex-start; max-width: calc(100% - 48px); overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 7px 20px 7px 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-size: 13px; color: #4b566b; background: #f6f8fc; }
+  th:first-child, td:first-child { text-align: left; }
+  /* --algoritmo: color de cada algoritmo, el mismo que en las gráficas */
+  td:first-child { border-left: 6px solid var(--algoritmo); font-weight: bold; }
+  tbody tr { cursor: pointer; border-top: 1px solid #e6ebf3; }
+  tbody tr:hover { background: #f6f8fc; }
+  tbody tr.elegido { background: var(--suave); font-weight: bold; }
+
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 24px 8px; }
+  #aviso { flex: 1; font-size: 13px; color: #4b566b; }
+
+  #zona { flex: 1; min-height: 300px; margin: 0 24px; background-color: #f9fbff;
+          background-image: radial-gradient(#cfd9ea 1.3px, transparent 1.3px); background-size: 24px 24px; }
+  svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+        user-select: none; }
+  svg.moviendo { cursor: grabbing; }
+  .nodo, .abreviado { cursor: pointer; }
+  .nodo .aro-nodo { stroke-width: 5; }
+  .nodo:hover .aro-nodo, .nodo:focus .aro-nodo { stroke-width: 8; }
+  .nodo:focus { outline: none; }
+  .nodo image { image-rendering: pixelated; pointer-events: none; transition: transform .15s; }
+  .nodo:hover image { transform: scale(1.1); }
+  @media (prefers-reduced-motion: reduce) { .nodo image { transition: none; } }
+  svg text { font-size: 14px; text-anchor: middle; pointer-events: none; fill: #1c2433; }
+  /* Borde claro alrededor del nombre: se lee aunque pase una línea por debajo */
+  .nodo text { font-size: 15px; font-weight: bold; paint-order: stroke; stroke: #f9fbff; stroke-width: 5px; }
+
+  #ficha { position: fixed; max-width: 320px; padding: 12px 16px; font-size: 14px; line-height: 1.5;
+           background: #fff; border-top: 6px solid #4b566b; border-radius: 10px;
+           box-shadow: 0 6px 24px #1c243350; pointer-events: none; z-index: 5; }
+  #ficha strong { font-size: 17px; }
+  footer { padding: 8px 24px 12px; font-size: 12px; color: #4b566b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="titulo"></h1>
+    <div class="controles">
+      <label>Algoritmo
+        <select id="algoritmo">
+          <option value="Dijkstra">Dijkstra (menor coste)</option>
+          <option value="BFS">BFS (menos saltos)</option>
+          <option value="DFS">DFS (en profundidad)</option>
+        </select></label>
+      <label>Criterio de conexión
+        <select id="criterio">
+          <option value="base">Base (tipo, habilidad o generación)</option>
+          <option value="sin_generacion">Sin generación (tipo o habilidad)</option>
+          <option value="solo_tipos">Solo tipos</option>
+        </select></label>
+      <label>Pesos
+        <select id="pesos">
+          <option value="base">Base</option>
+          <option value="habilidades_dominantes">Habilidades dominantes</option>
+        </select></label>
+    </div>
+  </div>
+  <div class="leyenda">
+    <div><span class="aro" id="aroOrigen"></span><b>Origen</b><span class="aro" id="aroIntermedio"></span><b>Intermedio</b><span class="aro" id="aroDestino"></span><b>Destino</b></div>
+    <div><b style="margin-right:6px">Afinidad</b>0 %<span id="escala"></span>100 %</div>
+    <div class="nota">Rojo = poco parecidos · verde = muy parecidos<br>afinidad = 100·(170 − peso) / 169</div>
+  </div>
+</header>
+
+<div class="tarjeta tabla">
+<table>
+  <thead><tr><th>Algoritmo</th><th>Coste</th><th>Saltos</th><th>Afinidad media</th><th>Nodos visitados</th><th>Tiempo (ms)</th></tr></thead>
+  <tbody id="comparacion"></tbody>
+</table>
+</div>
+
+<div class="barra">
+  <div id="aviso">Arrastra los Pokémon o el fondo · rueda = zoom · pasa el ratón por un Pokémon o una línea para ver sus datos</div>
+  <button id="completo"></button>
+  <button id="recolocar">Recolocar</button>
+</div>
+<div id="zona" class="tarjeta">
+  <svg id="lienzo" role="group" aria-label="Camino encontrado"></svg>
+</div>
+<footer>Tiempo: media de 100 repeticiones, solo vale el orden de magnitud. Sprites: PokeAPI, © Nintendo / Game Freak.</footer>
+<div id="ficha" hidden></div>
+
+<script>
+"use strict";
+// Datos de la consulta: los escribe src_python/interactivo.py
+const D = {"origen":0,"destino":1,"caminos":{"Dijkstra|base|base":{"nodos":[0,1],"pesos":[140.0],"coste":140.0,"visitados":55,"tiempo":0.015448},"BFS|base|base":{"nodos":[0,1],"pesos":[140.0],"coste":140.0,"visitados":7,"tiempo":0.001508},"DFS|base|base":{"nodos":[0,2,3,4,5,6,1],"pesos":[160.0,70.0,70.0,160.0,70.0,160.0],"coste":690.0,"visitados":7,"tiempo":0.000188},"Dijkstra|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[140.0],"coste":140.0,"visitados":58,"tiempo":0.016194},"BFS|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[140.0],"coste":140.0,"visitados":7,"tiempo":0.001505},"DFS|base|habilidades_dominantes":{"nodos":[0,2,3,4,5,6,1],"pesos":[160.0,20.0,20.0,160.0,20.0,160.0],"coste":540.0,"visitados":7,"tiempo":0.000175},"Dijkstra|sin_generacion|base":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":557,"tiempo":0.094616},"BFS|sin_generacion|base":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":743,"tiempo":0.087656},"DFS|sin_generacion|base":{"nodos":[0,5,6,8,9,10,11,2,3,4,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,1],"pesos":[70.0,70.0,140.0,100.0,100.0,100.0,140.0,70.0,70.0,140.0,100.0,145.0,85.0,55.0,55.0,120.0,25.0,120.0,120.0,110.0,70.0,125.0,120.0,145.0,55.0,100.0,55.0,70.0,160.0,40.0,160.0,70.0,55.0,100.0,70.0,160.0,85.0,85.0,145.0,55.0,120.0,85.0,140.0,70.0,70.0,140.0,85.0],"coste":4570.0,"visitados":48,"tiempo":0.00084},"Dijkstra|sin_generacion|habilidades_dominantes":{"nodos":[0,6,49,1],"pesos":[20.0,150.0,70.0],"coste":240.0,"visitados":584,"tiempo":0.10147},"BFS|sin_generacion|habilidades_dominantes":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":743,"tiempo":0.086969},"DFS|sin_generacion|habilidades_dominantes":{"nodos":[0,5,6,8,9,10,11,2,3,4,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,1],"pesos":[20.0,20.0,140.0,100.0,100.0,100.0,140.0,20.0,20.0,140.0,100.0,120.0,60.0,1.0,1.0,120.0,1.0,120.0,120.0,60.0,20.0,100.0,120.0,120.0,1.0,100.0,1.0,20.0,160.0,1.0,160.0,20.0,1.0,100.0,20.0,160.0,60.0,60.0,120.0,1.0,120.0,60.0,140.0,20.0,20.0,140.0,60.0],"coste":3408.0,"visitados":48,"tiempo":0.000764},"Dijkstra|solo_tipos|base":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":394,"tiempo":0.057409},"BFS|solo_tipos|base":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":609,"tiempo":0.063156},"DFS|solo_tipos|base":{"nodos":[0,5,6,8,9,10,11,2,3,4,12,13,26,27,28,29,30,31,32,33,34,35,36,15,16,17,18,19,14,20,21,22,23,24,25,50,51,37,38,39,40,41,42,43,44,45,46,47,48,1],"pesos":[70.0,70.0,140.0,100.0,100.0,100.0,140.0,70.0,70.0,140.0,100.0,140.0,55.0,100.0,55.0,70.0,160.0,40.0,160.0,70.0,55.0,100.0,140.0,55.0,55.0,120.0,25.0,120.0,70.0,120.0,110.0,70.0,125.0,120.0,55.0,120.0,125.0,160.0,85.0,85.0,145.0,55.0,120.0,85.0,140.0,70.0,70.0,140.0,85.0],"coste":4775.0,"visitados":50,"tiempo":0.000777},"Dijkstra|solo_tipos|habilidades_dominantes":{"nodos":[0,6,49,1],"pesos":[20.0,150.0,70.0],"coste":240.0,"visitados":446,"tiempo":0.071284},"BFS|solo_tipos|habilidades_dominantes":{"nodos":[0,7,1],"pesos":[110.0,150.0],"coste":260.0,"visitados":609,"tiempo":0.064463},"DFS|solo_tipos|habilidades_dominantes":{"nodos":[0,5,6,8,9,10,11,2,3,4,12,13,26,27,28,29,30,31,32,33,34,35,36,15,16,17,18,19,14,20,21,22,23,24,25,50,51,37,38,39,40,41,42,43,44,45,46,47,48,1],"pesos":[20.0,20.0,140.0,100.0,100.0,100.0,140.0,20.0,20.0,140.0,100.0,140.0,1.0,100.0,1.0,20.0,160.0,1.0,160.0,20.0,1.0,100.0,140.0,1.0,1.0,120.0,1.0,120.0,20.0,120.0,60.0,20.0,100.0,120.0,1.0,120.0,100.0,160.0,60.0,60.0,120.0,1.0,120.0,60.0,140.0,20.0,20.0,140.0,60.0],"coste":3609.0,"visitados":50,"tiempo":0.000784}},"pokemon":[{"nombre":"Charmander","numero":4,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAIOYsQEBAYi7QxrO6LKQDeUjnmOQDmrFr2pAD/lEH/xWL/1Qj/1Xv///8NIPGPAAAAAXRSTlMAQObYZgAAAchJREFUWMPtlb9Lw0AUx49A7FwQB6dyYggdOol/h8ulpaDDQY4QF7dQ6FSwHILgFgouFsxwgoOj/gFFyCwi3CJ08a/wXX6s3ouTyH2HJMP75N67+753hDg5OTk5/UntxKxbfKpUJ+JcgQYdFnh5/g2wxgPpg1JFJwD+n6oCn9OeAfoCDxwDcNeP8MAXAI8HHYChAXZb4MIa7+8DcH/U1jC3A9UxiC6A2dS4AXq39hqmsEAccfgCB/bKGytAwasjwQlj3KywsWV0QijNIhEzpQywebUAXsyCmIkADFJAHVlWWjbWSxUfFlQI2ChKSJbP85+BACI5xINM3fNNaSnCC0QjbjZ2VtoAQ8SJFIJVBzFblTmxErGUy7TuoF6+yqwH4UVav7ctl43t9iMTrXXbcv4YYfBTAzRzw39CA3VOPmIa+NcAXDXAFANAvP6oAWYMZRMzwJspwmeYceMXJqUlmJVBayQIQCVaS3DrGhyYLDBTYyKlAQqwlRxggHUNiEDIBWouFaGUEfRPKBeYceZBQ4QyAoOHlyeo0Qepc3oID4aLB8D0TiQ4crZ6dXNOFRYYnVVTL0LfKR6l1Wu7/ex2vVM6IE5OTk7/Ud/V9spBc5Q2fAAAAABJRU5ErkJggg==","x":49.0,"y":50.0,"radio":23.7}},{"nombre":"Squirtle","numero":7,"tipos":["water"],"generacion":1,"habilidades":["torrent","rain dish"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBApc4NanKRiKQCDKQCLxc205u69agDNeynVlFLVzc3mrFr/1Wr/5pz///8R5ETqAAAAAXRSTlMAQObYZgAAAb1JREFUWMPtlL9KxEAQxi/JC2QvnihaeAkXCwtNBheus7eUPIBZXLGy82ohnZVi4cIl76A2h1ZqJaz2Bxd7C1PoCzgr9jcpBIv9uoX5sfPnm+l0rKysrKz+pwDCdvGjkWxDeBgv5RodWB+dIJCT491D80GLL1wMFm2ACIM5cJlSgYH5YeVWJFRgk0u5z26ADAwM0PukA31M6bgF4JqmHvS+yIBzwjEnAfSUumZqEIHvhZRRbG05iyIMB3uwxkmdjVOW9JTKIOEy8glOxWyC7SyDtCtzCmCMtB9hxcu3kjZrdJJIGVvVsaT1yQWAcV3rRy7AJ3U1hGFZT9UFprWDL8KqsuG7GtfTCJaKTigFYRbVx2vzMX1gk8LFmRPWomoQ0Hp3UkS03f4BSgROgeexmF+6equaaa3PJgsAcU4AqmelVT27uisg5ZLQ3Kqpmlk5u7w/hYTicq80NTw/pRtEgB/VL9glvDPXAMH8jDx5pJXWT+gpY0JGMTjWrB8RCCjxxuDbWqsLBPqMYj8HbZppfc4l9QwEmHnGWES+GxjJfjnaIRNxYlJ3cJNoG8ScnzhHLPb9Thv9glZWVlZWf69vfHii3k2wjfUAAAAASUVORK5CYII=","x":48.0,"y":48.5,"radio":22.5}},{"nombre":"Bulbasaur","numero":1,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAYSkoxc3M5lJRSYili1bRzrDGD7sWk1UGsADG9/3PNzc3uIDn/amL///87EAzGAAAAAXRSTlMAQObYZgAAAZ1JREFUWMPtlL9Lw0AUx9NUce1JwMGlLUfbrdAGcVAkl0fI5iSloxiOrg4hiJuWcP+AlPwLASm4lWzB0dG9/0HAunbwpbjfq6PcZ/5+8n5weZZlMBgMhv/F4b75KaOHj5L4ZppMWuT8Y1Gssge6gPmiSLKYINjtukBRvJ0kK5IQPrXHyGhwWxTZyz1BUGOlUjlQOyHRlwhDpSCUKq2FBWFqX6k5hKmU0Wkt6Hs6xwKgdsIqW8Q0IVQpoJBlSawdojmYKRz6+aMHXrYgCPZnqubh7HJZgtdPiALUwmYnTLTCxTpUoObrfAtCUISrZYAzRMtqCz7040S7pbM8kLjSvHoHANHXCx35C/Da0D8NfiyDO8yPGLjQhY7+dV/nUt512DdgiS4X+tfK/bzGBYEdcWhrhYbjv1aVC54D2BRBQAOnBeaAK7CKR/hHPYagwz0cgiAcyAg3KiQIhyZYrsQoD6I9BPAYh1oQQDlMgYw8K0Ch4bouRWhGtSCjll2WJeXqDYe8ZfUC7IYx0qlsMGbZm83Xfqee+HGDwWAwGP7KD5Vqm0oTWykbAAAAAElFTkSuQmCC","x":45.5,"y":46.5,"radio":19.2}},{"nombre":"Ivysaur","numero":2,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBAQQUoQSjkglIMxe1Jazb1irFp7MSl71XOD5tXVQVr/e3v/rKT///9RSlGzAAAAAXRSTlMAQObYZgAAAudJREFUWMPtlj9r20AYxiU7g6GLz5YNaUqJhcmQgnE4hGs8WRwasrniMB5jxA2mWzAiW7IFnA7BhHBjS/GgLZtBNNDNYLlfINHQkA/S96TQdJDP1tRFD0bG5v3d8/47kKJkypQp0//Recr4wryQCrmc+F/SAIWHy8nqIQ3wuJpcBSks3oSryV2w2B74EYaLebA8394gDIPJu+BnKmBxtT1wFYaPweIu8IvbAqswCIKLFEAgdLHcFij4ETD3/flW8fijD8TS3wzgJjzyzfYU+0IbATq4oYrSno5t3tkGyPMbzGnv1qY23cOdzYC6yznm11SozE99f/ICYLzOYiAIQwDtsY1jII/zUFMzuWaXc07LkQU9cjsAnB9V3Ba/5dMkIu+67hm/HlMKJj2D2r6PMW3Bf5zypAmqrt1yXVGDHXnYe5hWaP8U0zNuJ6aEMHWj4ykW8UaPIhvjFhdKLsIQ4ZAGNTDE0x7GRr/P+YC3efJSVSg2eig6HVgbw2M8PuNTfn20ZhLlPD38qtMaQvqnGoJS+v0+9Hp3un7atOp900ezmVlljmiwMTY4R5Itx9XjGSGex5ijVaiwsAfTpmxBNO87sQTQ1crQAnuMVPkteus5YDBjQwSAXemhTbfn2COjyABpWqXX1ci+PD7HPHE+lGDW691SnRBzEzCaESZEQKZOyHATwJwYcGKAMXlO+og5lsNMK7bQDxiTW3w4hMOPh42DGBBmG4AqhHi1+6c4JwE4sjnkPgPgzF4BSE2XA8/izLv75xioE2soBVQr6tDy10tfxRz0mqyGksOsv10l1okJnepK4ndEexy4D/W4gBPxLQOs4VDXYbwNXaQDIykJcH0RO+IaRDshPhYjVhF+mkXZYpBulA3UqpmMsKJW1xvrgQPRmih/fV/JQTmsqP5urO9S7hlSrykqQtG1gRmeKEpRcoVy6Omf9Yf8BCCVikqvy9wgjrWf5g1Ifd9ASiqpKeMzZcqUKUl/AAfJQdJ4sPfDAAAAAElFTkSuQmCC","x":48.0,"y":48.5,"radio":32.9}},{"nombre":"Venusaur","numero":3,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAQUkEQe2ogtJxanDla1cWDMQCD3nu9ajHeQUHevSn/e3P/vb3/7lL///+J8BWYAAAAAXRSTlMAQObYZgAABXlJREFUWMPtlz9oG1ccxyVBEXS6p0siRy2N/aSzRZcgn9AqrHtoDVY5olWyeGutdnhIOAEJBG9NFiECBmcRPc5DJg+e3MUgzhRPAZMbMpUugtSlU8H9/d7JinWS4mToUPBPtv7c+31+3+/v954kFIncxV38RxEXu9PnQtyeL575p5C2C7eI8LxbEeGd+Z63Gz+KH2E+hLglH4DR8OjV8avj/pEzGt1CxGF9NHJeHKt447j+O7iyuxzYg2X38GL/m2O8fec4/oXnvztdLnAqIM4u9t+/wdsYXwkQ2f3EhHx/JETrj+fj5+PWe+fQxznt7X5iQr7vOc4v4/F4f7z/HizhnE7F8o5xpqOheD7GIClXDdb3FxN7wfKp2IP/8fh34Z2QbwNgIRF3vDMYotgLtquvHs9JACzqO+6e+edE7S4YO2lPnhD14J7MA23n8FxTO/0O8pLCmbREHNzMkbYAcLS4iwYAILABjhcEEq6jzbfgHETaIwV4mC+a7oTQnLMLWAxFdOgcAOQC4J0khUgKkpoAJ5HDi/YcEEmCI8cZqZJJ0nzRFJoy6I08WBguBNqO67qeexJtth4OksoTAB5KD+ebjqYAgLMNA4mK1mAwEM2vsSG8pi1wBAQADmpo0eagNej3FTAaub6vRbWFh8lRcRCJJpP9fqtJIm3fd13H98+XnL4pIAYgMWjGoCm44L9dAkRTQwXQNWxhMKBGW1XwNbLkDRFNpJyUc9/+4WEfWnhp0w3AgdCW5MeokRoiQJMt0WpRw34KQPuA0CX5hm1vg0aC2vQlHVBaUQpr922bLkJixK5AUUJsw64YFWpXbPspIffhKgVkHoC6Bi5CAGIo2sbiBt7Ni6z1aJBTwT+KuUYFX0wUpFydNSRtOSlp2FmEjGtAyUi5PTvbrC2DNcztASm71N4GleCqXZVS3iRiPVCQtoHmlQAk6NCNASrIVHuV6oypr7ACVWYNFOgaUiY457WVbm+7B7Wg/kzb2Z6sdsq8nsZJdSGha1DOG6Xcisx2shLuQ45ktSc7Gc7rWWlnjSoQgDdKG7kcwfSO7IKGdvMQyaokr8ucQ6UsdiN1xkvfD3OmuSkTEkSo7Mxuc7YTSYGEbfd6UKy7lmeNDQeBHNFRRKda+P0WS/3KOZW9qgREZ4yZAgGIrExQc3XubKRzr3ldYja0iIBl/hwAm0SHu7nDZ+bWAagi0u3kmSJM3ZxGWCJtbsKU1qTS0BUAhM6WATHLXIcprWD9laAFJHJsQrCwpwzbbHDsoSu7uU7eajCmVO4xlob8DGOzQIyx0g7fASAhu2CkwFkQW7AAHaPa6qwAWy/xRiHbKcmEmQegQTNsIqErgIWAEi+vs0LtASNg2IId4flrYMvMhAF0xJ/8BIU5h3wA6uJKASa0zRL4LB8C1vmTZxmYkzJv8Y23CrAUACqsnFkNtcCf/DMFWP3H3/5GIK2ALVaC2xzQuKpDfkMB6cLVDrsBlKHJ0JAeQO3yFAAvKAATvccs9JSfAWLweosHwW5EKY0AVL8XHhJu7IN5APIJPGRw+8wZBQuN6vyjIzwYJRrkM8Zr4GvWEsajwkcBy7osPa5f5/OaxSwtBJTYVmZ6glhxk6YL6ZxSwo+bYr74Z2hK0FriEv3iH6N4RHOww1ajrIC/ilehfcBBJSh4hX4oVe8BDa5bINDgtUcfCLnpKR8c/jVTHdEgPUeUVxQo1GKzH8WxS+sS24gQfZNOygcFM9gBL4S/5R4joAYXJXpQnVx7VZsTBggpXuWLeXU5SsgNuzF0xGvzX1jFD7nih0XffOtgiO/ML0BNsujrOHbJdy55cfWzf348huyrwuymfTKIDu1NR/B5EX2kfeGvouiXAndxF//X+BfT9xU9EizIYgAAAABJRU5ErkJggg==","x":47.5,"y":46.5,"radio":48.0}},{"nombre":"Charmeleon","numero":5,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAWv8QEBBqamqUIBC0i1q0tLTNOTnNrHvmzaz/QQD/Ukr/g2r/pAD/3in///8HxnTZAAAAAXRSTlMAQObYZgAAAr5JREFUWMPtlr9r20AUx8VhKBicf6HimloJDQiyZExqnBqsQCFEdHdLOxZUp29woVNp+x9EZPHQSeAMQXDDy9SlUHvI0ElQ09lgDS6kQwb33blN3NCTTtBueots8/3o/bp7z5ZVWmmllfYv7NZOQf2ruKB+GJirK03oobDN9XtI1jV3oPRgHlFliEPE2DwiD88w7qE50MI98cDDRgFgozG/xFPzHDDmty8LJNFDvO8U6AMVSRn8CXzTdyHGv/VhrK/qqdQ7N4FaRhtEg3MA45wZdEHaEtDPJrgj9QUOt8VkRDeBWjaznPO5VY36tfM8YDmHKIoGfSuLYQDd5u8v1T4BJP6alTYKD3au3x/lFXb9+PqO1kif9KtRVVtc5gTvQwLEwkUtidIoywujCoUhxi3oLojkZJKlr7QA1sLwGANKXP0ySJNoMNECngC+rgAOKqhaOk0GadTXXjcMLAKO6OGg7N5KOknHegc0k2wWkgmwmbp1K+l0nCb6ip6NFgC1mg3lrEnTcTTVOlgF+Ggp4C0EbCRjStNpBlCHFzOZQnj0CIKNkSBgPJ60tSmw5z+2rwDY+AQ0zVZOvrQnuhqxueN2FPDGpysB0JFH40M70QIdp25fAe7W6wvKOmm29YfvzmNuqTb4EvgezAmoxJ/1l7pOMVTWpAMC6rOA/FlenHG6GQHe7jvS+z0RdLY3bauJmevUplG5S3L/gIaf485IL3byFlYsAY8uBLirpM9Zdgx7CqBDJQKamuIwxwETCBTTwWhIAIUFB7mTkjomAemBPh/mzlg5KLm/T3tU0Ed/32AY09TjnAC46/v7+UO8oqYe62GLAAO9dU+oSawi4wZ6LivT+JW8yaifufRmW/ZDmAF8vsVVsdBwqdA2UY9nL+Fpo8gWunj4ZG4XAWbuplsEsGyXs2J/KwvKSyuttP9jPwHziFbKYe4VBQAAAABJRU5ErkJggg==","x":53.0,"y":50.0,"radio":34.0}},{"nombre":"Charizard","numero":6,"tipos":["fire","flying"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAAAIQVIgc5RiYmKDMRjNUkHNzc3mQRDugynutFru3nv2pBD/1RD////8tlCXAAAAAXRSTlMAQObYZgAABLNJREFUWMPtmD1r5EYYx2eOyGypWfAkcsDYc9hwZdYfIl3QBiROgYBl0ARdwGCISRd8nQq72IAG5q5y4SJKHwj7Ba7Z3oVVGPLS+TPkeWak3dXbxttdcVN4kff56fk/r6tdQj6dj/NcbWk/uhpth4yyLNvOxdbA6EO2ZRg32XbE6Pp+cYWqgmeZBxB1WX4AwCn8Z9ij1WhR3htAPgMIAchuSoybpvkpcYJgs58oJ6ObmzLDuD2tgkjrfJgIfEcDsFg8ZNcAcG2POh3Sr/NIJ2RUQggL1ITGQRBq1R+ME+HtTMwPWQlRA8DGQohQ617C2ANAbhZliQCJZmB+cjI5flec9gmaMW4AcAE+EBijPRLFXY+DX+F2HAFI68P9lQVenhgiVd0MabAXhxA0ya7LB9NMS+DkWHUFoQMhvBwnorxvA7pdDCcVS4CMvn9NyFoMqKkdtXNmgcO8qvezAePbsQrWgFd5u+kqQLyyQGJkAlClqRN1KNYBEkofsWHAkUIcfWuA3AKJTxwlloBopQmBMDZQbq+B4EamAYRoRY0hIADdI13rQibhMEBRkYzFkY6Bq1zEUqwBzTTRMwRcEUGYR5KZVomtIhuEEM2oKwAa9gW8hRki1LMOaqAZNQJc7kbwT3hLYhE8UDepNJlXG9taDDxQWrvkhThku1hlBZ1XAQcUXo7dZt0OUxi3GSEvmAeTBEFDzibm1icTQsY9AM7nzKXM7AlmgJfgDf4egIQ24Jx5ZqKnLLWbhWHIk8mxZGMEwEULiO0KyqWsdhHHBB1gOYTfAxCvWlpSWhcaF4YghEs5TvqBN7/l6RqAnYriJRwfg2gCVKtCXaIUOeWWmbExvgMusC4dIJQ6fjKrkdBdQ0R6ZipeuRi3JPFEf/UPRg0LPgFaK3Nh+1ZCP45b25KGSZCqKUx/mMg6VRo/GxzU5JNx3J7RFGXLJEAJNaDzqQGgj/hpe5HBid+a268yBcrcShN3u6tbfZFxAMKlfeDVQEJ2enY9yzIey2QpSCVOCGKsJtpVNCPgIQZRlT0ky6c14HccROAcAHcnTOfzP60HmVBQb4B2jjylzwF4G7rEm89XBK+BpAVQLZlLX+/nPv1xviQsAEGrDkAoI0HydzAj9L0B5sbFboSATlMp3e5nnIxxprm1Ny6mWBvIh1J9QBhKxnwbQuUCP9klTkqvB2Zb4Mv5ygVPPC2ndq66AGQwgPq8XwNmF6lCobpXErQpYWQFoKZE5zw29m96gOk+lDNqADpMphdo3ymcJaAN9AowebrMGdrL26HHJa1WADYtk9isvYrMSXX+ewPQEreALAaAHZixogb+qHocHQwpAkB/V7u4s0AMAzjkwAKF8VEUS+BdcTv4iIhzX1TnLrUdu1cMOrCTvVcBt0uAkU2AjGtAVgDb8JiLbSb3aiA1bcc2PRebrRTvVQAQsrft1obIzO/UEIEp2UAbNQAfBra4C4pnANWWwwcBKMct/3+Aylo0PNYH5krONj7d80aUeJWmm6L+7OIyXNOALpTaBHzz9U8/NwHYSZsA9u/+BXObIZ1vAiij64Wl/Ifwl/PHLb6isafHp78utvlSt+9+/si2AahL3U+/GHyM5z/tOd8zbwTGEwAAAABJRU5ErkJggg==","x":46.0,"y":48.0,"radio":45.1}},{"nombre":"Volcanion","numero":721,"tipos":["fire","water"],"generacion":6,"habilidades":["water absorb"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAAMFBMVEX/xExt3PKzdDbynUkoUVmziTaAYiaAUyYdOkD4+Pg/f4yAJiYQEBCzNjblRUX////WZMB2AAAAEHRSTlP///////////////////8A4CNdGQAABIZJREFUeNpi4KcxGLoWjFoAoMUOl1TllSgMRxRkWKuz7/9uT5oFHVOegTHydZX8oKz3IUFx9p6m6T8FppTSdD0AQEeYGYCLgT2by1j22QzgEgDeNcvR3w348RJA9RaIxVwA7NVpTGmcWsGMF6xgWRbvp3Vc0BnPfwuof7vdlgbQmTLfA+orF1u0nfGB+v0A4nJ94IfmTP4SQGy4T3yc4oyEfgC1o0FuZvHhN8CtEcymabKX/M2nG9ANDsHM9Dmyml/WYS+A9X7WT7yRpU+uwpoX1Q/U0JovIepQYR9jH4Cy+tgKayqMresHgPi0r0Qbofr9QHyBVXi/kXz5NoDsBA4eOKzfZysvdgGxgOi3t6ECMH4MmO07YMeAD3uAvE/br4D6HYAG/w8AEEDcY9NbuoG6Q/Bl4f0C9I4eYPGpff3M4w3wj2kPoIfl/h3D2vdh9OsW9gDxsLxRQduD1HPkWyCeZgu9H4CWAOej37eCugdUP4baQBG9wNoQYtEPAfUx2w/Up+nbH43Nk1z9DuAm4Pbeb5/knQAyoi+g7W+uaQF9wNL0wQ1YsgP9f5sC27PGkCsAZAGlHj81gPofAhnYgOgDWX0BGi3rXweQV4JmEAD44Q0wf/UBIlimAJ6PfgAi0AdotFHYvAdzK/gCyB4gBAM83/YDMNMCugEzP7T9EMwHpn4PEGlTvwVsWRwgvd8BNM/+rW/2ClghlO8FIqe+A1b72xQAuACYS/8xb0ILwAwdgAsaj9o8zw6EYDH0A74ALBkmpUIwuwCYkoCUMRYAIwTUASAgBICfALb2E35GwJDSyLnJ3+8D8AIAOX8MWAJ/xtGBMmT0Sz77YDvFefa3fwKMK4Bl/gGyjWkdNn2fHXg8/PjRTdYXGOt93Rbgtacf4P1WUP8DYIYvwGNYgZHm+eeddQHP59M+BIAABsBbpY2MvT/cBah/v99nruyT6p8BfrFbfx5oAJIPoN33YgXsPizLMjs7DFT/BNDvls+8FADjmPah+hVQ34V5eJQhAZwAiEf0vCwupLQSJNUfhg0YfIMcEEEf+MWdAurjLiA+O9ivf90MMzjgF+59WP1rFSdbZDmAx2Om54cBAfgIMDMHnECOITNxCGQNhru21fstoBXoxNPfFH2TYTjcIo1h0I37twEGv+K6RRLIvR8PdpLGU0DCc/Z3xhL8wz4MARhIJ/LLuGl2BNiLgO2dfD43oJhl9r6+W7kd+LmjLXr9ycL2zv02r9fPva+V0Jo8jAae3GTzAYC4FJIClFdfgNHsdc3G6LfAyb/cJUQ+FrDukWn2W/BHoPaDQOTps6rNHvUDsVGqR4U+lwBBhBInPwJgRwAtphvIvwMkgXfhHWi/Bwf9FpjGaRpH4A3An4GpDPT2NqJ+yfsLx8DBo2JKyX9b2m2IIdUfaT6sfTsDmr6/0AIhuMFtftnWI4BkksGtrkxrHP6/pIb87R5QRnORpwMzxEvA0U/m38MVQErYXwdA90wpbp7vLtW/DlA/AOUvBvTpcEn5awG/aXSEuvyLgUD88L+NLnsYtYBGAAAVJeedYjg/NgAAAABJRU5ErkJggg==","x":47.5,"y":47.5,"radio":51.7}},{"nombre":"Butterfree","numero":12,"tipos":["bug","flying"],"generacion":1,"habilidades":["compoundeyes","tinted lens"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAAAxMVJSe8VaSnNiMTlqvc1zYqyDg72cnLS9vebeMTHmYoPu7v//nLQQ2osDAAAAAXRSTlMAQObYZgAAAx5JREFUWMPtljFr20AUx6XQD2C5ggZ30lkkxsWDa+hci6MORzW0SwuemoDmkKRo6hAjqClo6ZYxRoXwIEMLpoMgW7dSiBBUGO4TFPwZ+p7khA45SaVDFz1sozvup/f+753fnaY11lhjjf276a2/BcaaZtRYZnB/82RpmrmZ5WOVO73NpPQP8+d2iz5kEzmzFITB7FDKn4cbEQUwkVIy624AHQTyhmgVwu/hhEzZnS50Zu9Jl4g/ABpnrgoIMzelNz6lETHaFg2FIiYdJae5i/QWGNBIBjMlIN2kh7+tHNALB256maiBlDEkrgsRJHnG0GkJkDDGBrkKAgY0xheUAoOE3QAYEfJMDYQE4HdAMekE4GMZ0CsAyShPCODqYkZZuFBmeVyUpxxAOZi21d0Abo3AlSQ5G6AIBGSCQeJEoAIGMuNOEdO1ZjFLLvKIgkS1+ahmhWy4ZqdzU/QBWS5VgG7LDbHqs9en8+0TAQvOsXgqgPKaE8AeLYP5tn8EvUupStJtTEj0P/34Np/v+T4DwByoAZvnwIpN1wi855M+wKUyIo0SH3CBAEzXX+fzt9+XRwikjhqgkDKONo1f+f7zdfwSIHATZZPapEkCTJe+71+t4y+cg3TUXa0dbgDz+GDiX/2KPwOqttSdrN1DYoUhPXjm7Z9M4xzISgCd4eI99HDueAf2wzh+gRpKIir+QxTS+Ts2ssfx0kQNrKwxFyJWkTB5wrlhdgAWVmk7pr4iAwHnlFw+RgmlDvLtlPEPALs2rUcHs4qu32bMxUov/BPOWQcuxlWnhN6moGDmY74cw6h1qKDu8e7xvs27wwrFm7PHMMyzXSwcHw1FheSi2HAhzrDSDD1EsKgGQingzHHIQwdEZUxY6+gDjIec2ZQlAdVAGoro48ikMkQQ1QBcmYruyML1JgK8RkhSLJ6MWrrRBiHqeAhTufAOWtr9xyCiatHYL1PZ9TwERh1RK609V+54+5rWHfUjENWFI9U73hBPXA/r5tTYGtjeux4d0d4bg7Ea1yC8QJznm3RnqNXZrXSnKV67VfeSpRtaY4011th/tN87Sbunx1Hz4wAAAABJRU5ErkJggg==","x":47.5,"y":47.5,"radio":34.2}},{"nombre":"Caterpie","numero":10,"tipos":["bug"],"generacion":1,"habilidades":["shield dust","run away"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAAYWkEge0oxrEFKxSlSYkpq1TF7OUp7g0qs9kHmzZT27ov/QUH/e0H/tDlsaQRjAAAAAXRSTlMAQObYZgAAAbZJREFUGBntwbFrE2EYB+DfJXAk232mg5IMsU3p0CXWQAanu7xQ6I0iXRxSlYI0i8XjA6fg4i1FRRAkWZwKNzUmBI43SwcDId/SLcu1q5OzU7T/wb0OOn3PA8uyLMv6N+I+bsV9CJXe/wIQ/15BqHSz7hc2b9ZXECplP9/uxOvsClJn1z/i6yy7U4eQc5Zl2UrpDqTuZtlKaa2bkCm8ylZKR08OH0Om8DV+p/VT8z2AzE4SHyTR8mhGHkS23ySJjuZHNfIgsk10qKNLVSUPIsXkvKOjVA3Ig0g7OddtHfIkgEw72Io6ERH5kNnbf90K6FalDhFH60bQIvKpDpQ/IF9lk+5XyG/snwLDFAJKfVJqg8wpymaBfO6AOVWtUF/CNXPk6y2YeUyhHsGdTZGvly45fUnEHlzuIl81NcvhlIg8uNxFPufecG5GRD7gTiFRW3zmUcv3gHIXEq4xqupXPeBRFxK9oWGmyQWK1IREbcB8/CLc2GuFTUhUU57O5v7DsDGGiKO+fDSj3cbkWwcyjjGqQkEYeBCqMT+ngMaQck6mTAF7EHNPmHcf4C8Uj59twbIsy/o//gARmZNQERHLaQAAAABJRU5ErkJggg==","x":48.5,"y":50.5,"radio":22.0}},{"nombre":"Metapod","numero":11,"tipos":["bug"],"generacion":1,"habilidades":["shed skin"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAG1BMVEUAAAAAAAA5SkFKalJqi1pqpEqDxUq05lL///+2DFm1AAAAAXRSTlMAQObYZgAAASxJREFUWMPtlLFywjAQRGXxAxEQ6kBk0maQR6TFXqA3MX2wvfQp7Dqp+OwU4QPuukxGr3+ztzc3Z0wikUgk/iqTV6Ww/VQGjEphO/JJFXAc+KASrtQJkTphQpIfygCVEEiyk89kr5HsoBDGAxlZioWXsePloCixHTr6r4VYsF23QXtz39ISdgj9mm+3k/Sa1iP7wHaT7+TCpSXJXhZhObBm7PdkLTLsmYy8vANn1hIh25ORLQDsRYLJQyR7D0B4HTO2eQ8PQLimjCxQyQOMWfAED2ApvY1Z9TwHAPG5PjbVEpqRsqbxgLy0yZqmBACUTmjMcRfgpAL8r1A4UY/sLvhQFDvNTB5BKFjAAyUCCuFqp77EyocqSPdk3HTlQ3BT+bvMnHPOJBKJROKf8AMes1NxSpfWWQAAAABJRU5ErkJggg==","x":48.5,"y":47.5,"radio":20.6}},{"nombre":"Weedle","numero":13,"tipos":["bug","poison"],"generacion":1,"habilidades":["shield dust","run away"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAYGBhaWmJqOQiLi5SUWgicKSDFxcXNcxDeWlLunIvurEH/3s3/5nv////6NZQnAAAAAXRSTlMAQObYZgAAAVJJREFUWMPtk7FKw0AcxpPUimOuwXDZxFUohoKkLyEula4ihCSbk1shBsMfgoMIgZudCi4SCoF7FMlgcXDKM3jXvsCXQRC53/z9uHx3XyzLYDAYDP+Eg6HC5cmvC9uBwuprcTUk7/T92WaI8dD3ldzg+aN29S2lPIeFqqNKCQUsPHWdyssGzY9k96GFFv2m0afc0bqoMFFpJREsxLGUkwGCL4S+pBYWgrd1rQQitHQgRK0PyNFrtYWIVR4XLHYbkcLFx8R1PmxwwVYnMHrHhcNX5t3sOpyitXm55lqYgj83o1JwXXoKNg+JYv1uTn+HrUlVJmYNEQrG9DCce0y40O+wF7AOmRY8lR0vMCGIyqTgx+PZElys7WV1TvmymD2C12oHz5zyhqI5usBQ7S8vrn2GrilNyiTK0wCeuB9ltR8yhg+czV9SPL5XQtcyGAwGwx/lByg/eOn1qW2DAAAAAElFTkSuQmCC","x":48.0,"y":48.5,"radio":19.1}},{"nombre":"Kakuna","numero":14,"tipos":["bug","poison"],"generacion":1,"habilidades":["shed skin"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAIVBMVEUAAAAQEBA5OTlKOQBqamp7WgCcewDNnBD2zTH/9s3///9wCmODAAAAAXRSTlMAQObYZgAAAUpJREFUWMPtkrFOwzAQhi1FhbURS1cqpDJSSuqIp0BUwmEDIeyuxUrOM1J9f54g8c6D8gpnsTD4m+/Tf7/PShUKhULhvzLYt6x5AmKOQWMCBrlxOaY0g3uxEFJKM0BPGQEJAHmhcDGmNAPynRzSDF4HpjuZ8AAAX/VKLNwHADfXK6alTHi8BfhnvaJBKDxvgO/1hod3YelFAAC2bik93AsQraX6Tip8Wmsd7Vh6uEU0g/MNIH3WV+74QwMsfaU99XxlaLBb4UpV473uD3VzknZAp30AuJYmTEfqA3CSJlQRE+1Cr8XCfpxIHzTJE8aJNJxYWMRxohaOxH+pO059iCQX2o59ntCwaeUVlKpao32W0J0D6RzBWEdeXkGp/TGaLKGZuaetfF5V0ZGpc4TjmXzGRkq1bE4586rKDFBK5wUoVWUGFAqFQuEv/AIej31QlbdgUAAAAABJRU5ErkJggg==","x":46.5,"y":48.5,"radio":19.1}},{"nombre":"Beedrill","numero":15,"tipos":["bug","poison"],"generacion":1,"habilidades":["swarm","sniper"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAYGBhSWnuDSgCLe5ScAAi0YhC9rMXVGDHezfbmlCDu5v//lGr/zUr/9qT///+jspSbAAAAAXRSTlMAQObYZgAAA3lJREFUWMPtlsFrE0EUxjdpINd902AgQcesf0ANeiqorRWC7CGnXnpSFG8WleAS9rDXIoJUhNLjGvAwUKFazCGHPQkevBRRJDBC/4AsNLSuEuT5ZpN6cqabgwchAyUp+X7zvfl25u1Y1mzMxmz8h2N5WuCmPSXQ2JwWaE9pUfBOLBreg0xAMrFoICZZiELUTi0KSECSxSLwtpVFk4AAs1g0E2WRGkSZADdRFsrAJ8YgLE5CKaLX3pwYoGfQB5PpCpi0t0uI3cC86qCL2BrHRDVtep5vXnURRzTjUopSTdvV6JRVF6kGxKM0JgVw0mPb4EAFnFi4SDXx1MAAeCR4w1MLMvPaHH9SrN1xkX+tyEenBqkFReo9pL+tiFLSA4lT47tlbyldRAKYqOc28vXAUM0PvT0V7DLAQoBtCiHSA4fcT6Ihx7FFjaWhBkf6LeeTwMcTYAhqKyWRHmhEFGsSwaW7KeADJwMf9YAbOGXEewfy00W1wyNYUAbaVGmhDgD/Hh8MZIeAR8BSAwOQhyDZPRfHA9m/aF0HUOrAUJFV4118HMfx51XRuUV6dRhMQB6ao2CNDJ79WOuETEXkEKCvyLELePzr2+DrxgYBF8hgSM/OUBHQDjp+IuXXpx/XFoXg7iEc8lbD3C2ONwj4+EFUhCg9Bz4sNc1No3D8XsrPq09CIV4CwAuHjoS5yzRXpZQiJIMQ2I0Gq5q7DFmsSNnvcAJEyY2Qld1TAKtwpX+n7u4uivqdXg9ZteUdndL0aq+gugt1EOKyj4wHo5Zeq9peHqDaA0pViE63RYDhSTdwz8rXoNuDeUERCXENWckAqFa6DHaxC7AIDm1cESJb2NMeUNWrt1pgFammOnOofcyHCDhqLukNEo8WmIPyO3Di+ICMOB3SPb3BT0+9FFi5+xZojw/2ocIYPzIYkF4Btvv2bOw4UoZgL9dsvYHSb9l52uQr9xmtWQqwcwDndQZbpN9+aOUc25rbp1ShQgDteaZ7Cyo9KXI1y5qrKwDEbVUP073JaXqgbykAO7JPIYXq/7+X5LZJnq4vp6gztMe/QCVMj6HmbgGTOPLqsyLFTv92RX9DKcCf39Ic59YH6gRlusikqrmrg74I7eyAtT7oQzZ9fixblxnnt3Jj3et+Rn1+stCd0JrKwLqf9c53kmTdmhLIPHJTE7MxG7Px78ZvcmDw5SneuwMAAAAASUVORK5CYII=","x":46.0,"y":48.5,"radio":36.5}},{"nombre":"Spearow","numero":21,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","sniper"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAABKQTlqQRh7KSmLe2KcUhisQUrFaiDFtJzm1bTuUkrurFL/pIv/1c3///8/EDwsAAAAAXRSTlMAQObYZgAAAcRJREFUWMPt1TFLAzEUB/AcViu4NFeuBRWpBQe31kJxcLAgLkUwYgYnLYXgaEE44VAQoWS4L1D8AK4KQpHQOgjSIaPSQdq1Q/GwW0dfC859WSV/OG55P95LwuUIsbGxsbExTx2eOxMQnhH5ZgYWdc4MhCZgToYd/S4reLGjQy11wqCF1h0tC4UcvgMIuS3RO7sd6k5eylt0h7mHq+XxtD7uLz1iwNpgNJaw6Hh72B4iQPxmWBvXc/D+bkUDBLiOes2CqOb9/qAfdTGgt/cshFhR7W4UXSCA86FKU9C6jr4xYIEq6FAJVBN6YEaqVek+AKUC6IFZdJCCgSZAqWYfMVJcTUF6AoLW7mwQexLFP6AuF8TZzE3yU8WiKKaDyUi1c40ANJUUeepDvb+q67NnSruMCY/5kJqs5zCAswrPpgGktjKYk3Y97mX5uu+XCrgPwmNulvMNSqWuogB04EdAWFLirhuHUXcDTILQJA5ANecNhr9o3Cz1ThrreOBw5vCGwVVGVjKEnhiAWNmD88tgy+ePy+r1kMS6WHB6ek/dDIn19pCAbtLJ6+DrE7uKaT0pj15GRr9G94eaASdBEsTGxsbG5p/kF5oDo6iM/F7CAAAAAElFTkSuQmCC","x":49.0,"y":46.5,"radio":22.7}},{"nombre":"Pidgey","numero":16,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","tangled feet","big pecks"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBBKRhzSjGDg4OkYlq9KSC9vb3Ng1rmvWLuYkH/rHP/7pz/9r3///9WNuoZAAAAAXRSTlMAQObYZgAAAa5JREFUWMPt1LFKA0EQBuCLh9buaUAbSTZc1CBBPIQE4isIWRmIRZqgB2onvoAegQ3YeEHIQBqbFIe1jZWCkIPtbLSwEKx9BvcI1jdrYbV/vR+zs8Os49jY2NjY/CXutiFoGIJABiZi3pWRNAHdhpRGJTSIgo+YfqNXGe19vHED0O++I2KJChaODxHLjF7h7OGYeR6Qm154TO7qa55PB0kyEXWPt8mA1yYpcjpwqr2aUjGHRSqohSca+NCmirnkXqUcQF5RJ8G3FPrQkVIQhYt4qwtI2RcGoJMBKFEBwoYGAkpuQNhWDcYvflbA5w3ZiHKFm47VM8h+H0QMQUde5oGWUhqALiDiA909FQCIzaddaLPcAbauf8E4LbZXIicfTFXqg9BAsSLkfyDN1nSsR61bUKoIkH8lt4mDYZy1oK6XGCNMbiUYNtEXehzTG9KoC3rUGJcRByMacFYzgQxHeEkDhZkorw6oSzQTcZmRF7tQQRyS/75sT3ussmNwnFd7+vegg/X9sFcNQ/KV5i6+vPppcnROrsBY4es7ZMygaWf50+i4ftdFx8bGxsbm3/IDKBea6AbhhdgAAAAASUVORK5CYII=","x":49.5,"y":47.5,"radio":22.0}},{"nombre":"Pidgeotto","numero":17,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","tangled feet","big pecks"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBBKSB7MSB7e4ODUjGse1rFMSnV1d7ec83mvVruYkH2nO7/rHP/5ov///+CYao8AAAAAXRSTlMAQObYZgAABENJREFUWMPtlz9oI0cUxleSV25345ODnWD5HE6BDQgdIpizi7S55iILRsUeLMagCWxhQlzsESUH7tIFY1JsCAeyGQleseRQ4WK5Mp17F4cLhZMCKh6YpLhUlzcrKeSsWWm394BtsOen73t/5s1Y0+6Weum1lIAzSCmA6QDdSQk0MB2gHyLWUgqkAnRX6Si/HyugduSKeY4MBQAxNnWuzlEeRLyjvhJQS+icACPPZ/9iQ1MpwBkBh7ivkOjUVAJNdPp5nAH0mg4qCZ076Ayc2cS6YtNWSTQk0FTkyQVRgs6sRIM2OyQgFEkCF3htxpGNo0Nl5VwiZiUk8AcqC6FLADi77ShAGXKB7SvqAMD4LVNRCAPscxyqJAQ0eXPW0QCpnW4DOmMNAjqN9yRkFQQOhjibVzsKwQbxnkTkiBQUR24MCIAG3/wfcCB3OwoBTTf/kzjQtGVvApRxOBZQnKC9VVcwkuB8c7n12ySEMu1l6jrQWafPZxYRB63wm/GvDgIyQ5aGCgHdloZgi8r9dXhRrVanwCEBTNOUdRNRHNDqbYeeV5UxBziioJlZqKmADkS56oa7oReGYUUrWYjBOOjZMaAzcx2EJH64uqb9L1d6ETDOqnIyZcamutevrq5fvzS0D7NcAvUgDoiiYNB9ff1K7tdyWZnVJjKI72+yxFve1fXFapM+8QOKuTO21DeUgClFWi0vfMhlS5VkVnFEWTWVI8ssyFqIo1br6LjAuTEGhoy+sbjBLqjJz1te8cZs8CbFHODQsSGIvR5kLdzu5bPifZMkVrklw40pwxRw4fvLnwFNcwzApG5qCT3q70dV38E+AfwAADmzsB4HZGSexF7bJIAskUAnQIuOqKU8DzJPLCNs0S68wH6JAJuaC+0gwPpGP+56IhH7fO0Ftmk/d2mKsDN5w2WMOEAeira/MWpKAFxbWFCae6tTw4ots92IBEZ23bZGZ3PfDettGga2kBHQVQVncIa49WDOrZ4xMrIFS9R1PEAACxzcnH/vZ+WZkOeA+lRYFpQXPUuyUAcoR9VFXn8g6gtfGfc162y8f8SNzGaS18gUGHIj2fMlW54CewkfPFOgmRDI4gRgKYFBUkCPJtGbJ6OkwCENlntPvrrBhECeBnb/p1MJLErr0mk05OnWefP21y9+31gIfOk/rla0z2nE94/XTi8XAkvv/vrbP5UzwMH1vu9v7B3NBzI3xXePfd//hRp21F7zC3teZT5hFM0V3zdNaNfX4eMTsbII0ExNe3RCPwwtc+/ypA3bR4uTKgG5im9PVpIAS/9MipX50fR2zhd60orHk1RumzuJgOnIynnfgQSOEp4IAna63g58mhjY/hYioJdUICRH3k7w9KKSDGiFwci7eI5Pw2TAcniBf9JXYiDXK2M37CF+tpvQUsVxdsNe4HySSwhouv5R2HNYmv/ecr2enu4/1kpFu1t3K836F5MuvtqWHd5BAAAAAElFTkSuQmCC","x":44.0,"y":45.0,"radio":49.9}},{"nombre":"Pidgeot","numero":18,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","tangled feet","big pecks"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBBaOSlzUkqLOSCse1q9e3vFtMXVMRjmpJzmtGLuYkH/5ov///98a66WAAAAAXRSTlMAQObYZgAAAz9JREFUWMPtlz9r20AYxiXbH0Bn1akRBBqlDqmJofLhQkwCCWgwdHKCho5u4SBDl/YTGDIc2ZqAQaMjAuHqJdDJnpzSRb3FYwZ/l753kkw6SHceA369GPP+/DzP/dPJMDa1qRdbGON12suYc45s/f4jLgvpArL/52yqS/jQHs9kaRGVGQCy3fdnlgbwccr5X2j/5VPqP2gC0P/g3FMoDYnKNAbgwXaYIIZqwJz+4dCPvStJqCVMenc/Q6jTp5LQkOjd3Z8uUBDUgdCSQIhuL1AtsCkVEkrAPLxBAKDAwlJC6eldGA5chlDNMnpaEgAQxueo5hkVKaEGvMFErG4P8ut4Kv0gnljbGFsgAZ6UIbaIw/ncToArDcBEiQAGT/tUI0QJEvAIe8h1NQGx4X57tSAIXFeEUAEHAohFfxD06+rUJQk8Bkn1YWAVgCtPjHkKBI4KKLUl0MiAvip1qSmBWrCSUKTePfgP6AR9ReoUsFPgHCS0gN3MUQOAIk8lnAKdFGgLT+sA541+4cCuAJwBjweF45QBjziTOOLzIgkzASZjjJMxAiAGCZQPiImL4zmWEh0BcFgeFFl5gDfhk8mE2VLiTAJjJrZ2DmF7jMUxE4AgGmewneaUsTwFw24zWRACw+y5TcY5q4sf8oDIWQFu4wy+TWJWBwmWF4J1Ewnw1L5tpnL71MkFuuOVJ+kuYqw7NuvDbp4nJ0oAhhIAFCNmmcNyHmAyJyOSL0LCMpCRO3dOBqTeQALsmPDJk8gaM6mIRePCc8BmzyS60pPibuM8k4gkNFYcx2nWZxKWSiJKIqNMwlJKYNZMTXmanuQs3LrpzCkAo8qi3lCEoEgmUXvasSoCeEth1SWLQ/Wcg6d0le1Qnw6lhKMA9r7APWjoVintCVOOKkOVDARABj16KQiQeF9wyfUQIQNoOCWDS0ovxYmBCzKUw0/hiHz+DsnJgEqJE/iXfIHjb+How4gAUCbkVcU/qfjF/l+3nnZD4iGjvAXONG6uZmthP4m+wxEJ90INomWVl5bIEpLw+mKpvsKVrPIxdJnLG/vimix1Lsdyv5tLy/y6cFtagMwC7w+thbGz1ovK9ps132xMy9jUpl56/QN+GR4RREvPsAAAAABJRU5ErkJggg==","x":46.5,"y":48.0,"radio":36.8}},{"nombre":"Rattata","numero":19,"tipos":["normal","dark"],"generacion":1,"habilidades":["run away","guts","hustle","gluttony","thick fat"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBKKUFaWlpiSgiLSoukGDmkcwi0c73NrGLNzc3VnNXmWnPmzXPu3rT///9wkIOdAAAAAXRSTlMAQObYZgAAAbNJREFUWMPtlDFLw0AYhi+hoeKUgFILUmohUuyvEDLYpWjpYUD7DxxUKNGl2MDhJ51akCpIwc1NLAiB+wHdhY4dCopkuaXgWi/pD7g70KXcO9wReB/u3sv3fQhpaWlp/ZUA1PxrlGIloEsxHKoB1A9VAItGhBRVCBdCUALMkqsGcPmd/wasFQDKyoAttOBlvcGNJGBRsiztd0nArKQl3R2lm3kkfpZLqJdKZXpclgU+wgql0ShoJa3gijOjJvfTLpm2QgsfygIRkOmk4wMR3yhAJnA/QHPS4au4Q2vnJvcRF4ifAOL+yXz53Lb7wpctKQAl/vBnATtO4oe6EDjhAU7PFnAbBFccEKf2CQwZi4M2Y58g80zWHVvK8w6kgAxj+3l+gpdGwGIAed7cGbI4sfsEY/GvXl/MnRqLSTcq97EMgF7nTpXFm5TmH0tY5k57z9tjNuMVlfeQi3vigYobT2NmV+ibh5AxEAMubgzaM8QB/pGvXgiBHK5XmW1SmgyYjZwwtHF9XzQcZNIosRqG8ACj10+27APYkqPLTo3tWG3kZb+ZrQQYhYIaIJNWS0tLS2uV9QujEKugSNyd7gAAAABJRU5ErkJggg==","x":46.0,"y":43.5,"radio":24.1}},{"nombre":"Raticate","numero":20,"tipos":["normal","dark"],"generacion":1,"habilidades":["run away","guts","hustle","gluttony","thick fat"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBqOQBzc3ODWimUUhCkcymkgzG0tLTFg1LFlDnetEruzXP29qT/zZz///+fQqR4AAAAAXRSTlMAQObYZgAAAvxJREFUWMPtlT9r20AYxq1iOWTThajBwWliQQtNpn6CNFMWF+JBBZkibEFuiAklECIoNqWfwPHg4RYTZ/BwpquHaAokaFEJZKihRUOgHtzB0K1kcd87WYRAT7KhdNIz2CA/P73v894fp1KJEiVK9M+0SMjpXP72eDyah2iPdGMeYnEIXiBmB/bYpzE+nTN5O75E5nGh0V4cUD17BJgRJTK4DO+vnsGXpb0Ie2qJgS2nX65iB/f6muNQK3jYGot70vZ7/V7V6TnnzkV+k24EPUXM6cl+qe8wbV0s6bgTptYjgLdV5qe0o+sHyvSpORSHwMzfPaBUBcDKlGMB5u+8v6f0OQCdgyCEKU6d8W+d/vr6PbV0VoFq09RCIP350LmgGFrS9VJ3ldJyFGDbqTe+73+nlJ5rGqZ0lXY3IoC059m1413fd0/wIYB+BUD+iyyosJO7GjQmdb8OZtvOI+ioy7eHLNp+0vJgMvnN7EfoKeXiPQmBVNoFYG3AQofiABEAC7bdmPxaYf371ib38xAyUf4OFLzCduMT8jW0VPdvHyoYIiCNCuvbr9CXwQeaR0EFzADdUEQLBwBCdf8rDiNgCwijJQIWCkcIoTWIMMCcwRhXIILoyC3U3I+8AhfWOKCkZL0pauhy+WYbQvvHeaQBtkm7rIJBioLMV4p00+Bj/UYhdlChIouH9Dol3cDCAeAFywx+bGVbRBEfoJXJpAZ+j+ol/n7QS1FHXLnjZY9JNe9CQI0EJDC7nnf5czwsdQMga0R0JBvIc2ueZ7ZGz4Z4CkQVMM0WykERU70z1SmgKpEAesciXBazzeYUQFH3NpKkHzVGXMNqnQSAEnPXo10+pmuUc2cDYIfAmGqsDicq8f9RBThIbFTeyYxAOn3lBYrN/HBWHwBlFiA9JdwZCwCxw7eUbWlNdRa/bhCyA4cVZQkhe/F+GWyEHUs4CsRoxQMGMUiThZXaxbYxjAfUJkF8OHJbbxfv4gEJhdeEqZjKTHMKhy8pkpJKlChRov+qPyJDoLf7Tt5SAAAAAElFTkSuQmCC","x":47.0,"y":47.5,"radio":31.6}},{"nombre":"Fearow","numero":22,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","sniper"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAABiOSBiWjl7ICCLUjGspGq0ICC0cyDVpFrmQUHm1bTu1bT/g2r////LDHi3AAAAAXRSTlMAQObYZgAABJdJREFUWMPtVs9r40YUlhX77lFiWNsUJBWBAnspoaWtwdTgsKzAYGs7oEDoradeuifDQqEWGMawl7gxeMAXQyAgyCFbWgpiezAsdEGXUEMhoMMe9hTI39D3RnY2tieR9lZonrBA1vvmfd/7MRpFebD/pNGP9C9EuvyFqd8JKMhemXwoXUY5jPTD2dq/qq6onB9J/NXo58PIi9YBu0Nll/OiFNCfbAJUPoQAY10KmEV/vYxW2aq7XN+VM0LAZDSJ2u4KIRFAykgpv53xEY+s26lVx7x9cEcApQzucL28DfDYwBpzrkMG5QDGh9Fb/abeBZ/1ATOEQugywJgfcDZ5U4jaywA28xgb6K5URRnEHcA1uyGFARhjPpWrQADa4+jNwp/ZDM26I00LwHCyrJ03ZD5A6IDznjxLzQSykFAY2H0bSNkDfiRt1vLxlB8/RUDyujC2PeYjrZG8uRHgIK9Fcxz4wL8Hv75F2zKA5kyPAwRYCwCs3X+E/h4fSfzzDWfqnICOUaIBGDGmoT/j0vlxdoKdYAq0JokGKALrmxZUbsBldU4AZRAxSbLqoQQmbtyVMXIqgRPsdEHEAmCxe0Xng8o0OHny/CZLNpa5X2LMpVLRuaByEpxgAK4XYEEVC5D4D6Sic0AoOO0SQFi4c6g+9KlrmhBGLjoXgHWfYwjRTDUhNxE9lo0PrB+cnnZRA+Z16yoBCNEyf6UCgBcvhAYO7V1/LwCGDe5U2hmVoNlsiiSBxLZSf+fC0gYuD+MjSVK+0og89m0yE49nylaIZfBNUTfZvOUv3l3Dcp2nYiAQ8JvQYIskSeatdfHdewDQzi6qNvVa+GgJYD7Z9G/GMewnjFJqYIjJTABc7CfXKEr9430KAcBAxi/Rs/B3XNu1XcjR5mcpH8fzRolSosHbDv+qvvdFSLwlo80651tx7AT7ADhHxPavtfoP5z0PNz25ZieOLwIC/kr1FcTZ/rMWhn+42Equ6KSjTQFNp6kQyEU1PAdO4XUYfm8hJdslYGuMmmdxI99cdGAYQohqGBJaWjDy9U3BjQ9PSYgqoR0KScZ24sM1RGt+uyw5BIA3tQDg2xQlr0rIz3dWnglyEsa8fjJuq4DcespKFnrDHDMcOagzKd57eFBtj4qCeyAZtqQ7ttUPBnnxPMEItmHfk+95twPgRPYhBNCBWTAGWQAMI4BiSOqQ8AyUmOhaKBp8SXSSdmISPSpE99hRKiH8Di4B9qDMtVRCCQAZWS43MhBS1BJw1ywcC+KmuyOiZ9uljuiNTqZjolq0tUUzZQPkFINmB3R/hNtHALZe/4NnSwunAW6pKVVqn33dVVSq0T2v71JaTAWQ7deX3+Rp59PrL/egEFq6hhr5ae5Qulf9++rzkmuZqaSIshNfWs+uG/PqPk6ea6YH+WSqblfnZxVNI5Aulh6kBVJzZ62WhoaDnYaoYW5a8RnRDMPUKEtDbJ0nm9tlMWeYJYqI3v2dIZKfP5srOVMzqEcsVszSUa05nLc0q0R9NVOPwxcPghELNlg9k79SvxBnOqp5vUz+W1eCeI4opJgtQjbiD/Zg/3P7FwsFR45FHnXeAAAAAElFTkSuQmCC","x":44.0,"y":44.0,"radio":51.8}},{"nombre":"Jigglypuff","numero":39,"tipos":["normal","fairy"],"generacion":1,"habilidades":["cute charm","competitive","friend guard"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBAQSosQtO4Yc8VqUmKkECDN7v/mc4Pm5ub/rKT/zcX///+OUQTfAAAAAXRSTlMAQObYZgAAAXNJREFUWMPtlKFOA0EQhhdzOdkVmJMFAQQFb9BgkLUoUnHZbB8AyyEu07sXKBLR5vJVISBNx5IQEh4KcZTgbjTsp/8vk9nZGecSiUQi8ecoS2MwF3HOZaXqrS3fKnWZzfXlZmQSWlU64kanhUnIVRVg8+KHhVzkPlfdATA1CHPVbVTd0QErgxA9RFWIAFOGhenhJiqUAKzWgw1nK7+JsC4A4MkiaIS6oi4bi+Dijb4CVff4ubQJqs9AtRgffzQWIWu34nkqZu/j6wiGSc8Xk+ALZnfj80hnEOLbewRmk+PziNiEE+Dh6uq0MQrjE6A7uljS2YTJGdDPIRiEdnEZYd1Pem0RtiWB0AvcWrYHuvI7z/Dva3e7fVjqYljI9bX5zncilR/sIVMNP3mxvKr3QRpAREQq05HJ5IeR8UDu85XxUB6EPl8bC7hQBxERH4wVMpHKe++DtYd9MAhWwfeVTCvtnDvw+9cyCr+GOHKJRCKR+Jd8AePZ4EsvfrZHAAAAAElFTkSuQmCC","x":49.0,"y":47.5,"radio":22.3}},{"nombre":"Clefairy","numero":35,"tipos":["fairy"],"generacion":1,"habilidades":["cute charm","magic guard","friend guard"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBBaMSBzSjmUlJScUlKcg3O0OSnme3vuQTn/rKz/1b3///+zM2eBAAAAAXRSTlMAQObYZgAAActJREFUWMPtlTFr20AUx69tDjr6CoXidIhduqRLkcBzC5lMhhgqMFI3g75Ch06BGkT1CTqKRhDeTSYRFfpl1JgPlcFy7Ul3nqPfdMP78efuHu8pNTAwMDDwfNHR1VH1r3MqXyMMPyuVA5VS6lUYnDnqX87SVaYBuFLTWboKXEKYfmINwDK7S9Nw4hI+BJBQR5YKZqvA+Ak5MTXchZM3LmF6vhUqC/wNjEtQ03NLBWwsiEx8hNud0NyWxoycguQQwdiCXBtz5myKEmiMEUBKYz66flzHACIAzXxhluve8hOlEsiBGrhvC5Nd9wqXX7SlfoAHcvjWlibrv/X3dQTVBjYkVA3zt/0BmrpK9oKlXUT9Qt5YMvsL7uv6dwI3i6z3lXQLZDnm/Sl1BsRF1v9KMQBs/vzcHuJi2X+JF9u6f51QSVE5euN0a/zgv+D46C6iI3ELuwgA6kYKXL0UHyY08u44QXwEexjgIWg5DJCxh2APAorY+UpadkYjIoWUzuEad4aIv7BnLO4hrqXcO+PSY5eIlFFXX5Q+WyIWkShaiogUXltFX8xlpLSIyMhrB508tkYpFd9ceArKGKWU0pePX4/bpB6DeGBgYOBZ8AQHOVcRdazSMAAAAABJRU5ErkJggg==","x":47.5,"y":50.5,"radio":24.1}},{"nombre":"Clefable","numero":36,"tipos":["fairy"],"generacion":1,"habilidades":["cute charm","magic guard","unaware"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBSMUpSQTl7amKDg4OLSlK9WnvVe4vVe6TeOVreYmLulJT/xbT///8YpPrnAAAAAXRSTlMAQObYZgAAAlZJREFUWMPtlrFunEAQhjlHcuOGdSQfhU+60FwiNznhMl14hpQRbjaJYhoXpr8iQkqXItG+gh8gDUdB4+aG4hTrGjPpXMbPkFmWs7mzGXAXRfwSWor/45/ZXRYsq1evXr3+YXmvn+YfeI8Rz6YM4D8kvOO3diPx/Nj3AhqTn3L9eM/3OcBDXEkrwQIMkaTo+1OmiTdI+kxXSewldHfl2UzbhzlZrjUFENDjSb+m7DwBWVIkawH6lqLYABORXuuQyg9TfikOoQQwxMqf2S1rBzmVlOJp5Qe7bbUpQjddAsUcMt69KylCB8iyg2JBAbtSNgOvlAyOEC8l5CVwmVnyk1LjRmBHqe9HeDelCAdSKfWNqWmiVIiF9pYRMIzIP2aAnck5TesfxN9mubMoOuP8Un4gIBwhLldlE1nkss+ngrcBSQoaCVf9oCW+76GAoeK7diO9J4QQI7wH2KpcDawuLqq9NB9GrsuutSx90gyEDqNzfm/glpZRFHD+cBvA/ckZAzz043L2srHngaimdENO3AiM8keA1dJpTlifGGst6AqLbNYI5FtAcaI3oNMIWCNcig0ABL17DDAQ9qAOABBxEs/YUyPfBDLhdAcKDcQfWwDYCOgC5PWAEhjzANQDwPkS8wCdfHnN3wkwGVABLS0YoKaDuB1Y1AGnrSLddWK8uqws7gKAlKaRQgMzqx3QSLgGxu1flHK9vpqztTVgC3DaA0xNd4BrdQPsF3Gqe9jv8hP07lTSp01oIOv01/T+5lbQsJcmHYGBEOVwczu3radIGLBXr17/t/4CV6uBg836CH8AAAAASUVORK5CYII=","x":46.0,"y":50.0,"radio":33.9}},{"nombre":"Wigglytuff","numero":40,"tipos":["normal","fairy"],"generacion":1,"habilidades":["cute charm","competitive","frisk"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBAgWmJSpItzQRhzc3OLQUGcaiDNamLmMTHm3ub2e5T/rL3///+PSEQoAAAAAXRSTlMAQObYZgAAAlJJREFUWMPtlb1q21AUx6+Gioy60LjBcRZlKYUu6RMYCimUQvsABme5BHwzdy6EIILyAB46NHQosj1oKaHXHQxFiOh4aHA6mJx36ZH8GQ+6x2OL/pvt8/P/fOlIiEqVKv3LeuKV//x+85vW71Kgdb/5D/ilFDjADYvWpBzYxccWLjbLgfqHxxZnk91ywPn67s+6AcR1CxAdZHkfg3bxUWey7lmApokpHpKZwUi+LQfE3qf9WOwAQG6hQUpjBZ4GnoawABojSbgFOJdBDRKAE8oPmtaMhBPINxeQhqlpE2DPiIDmngZQHaPa+pd8Flu3k4ogADKjk7yEth04lx0CjNGgm/aMiiI6QzL4DhDae1RY1BJDIgBGDAOyaBRAUQjHQDhpoIxRWRAME8lxcK+moVIQDKYBZBzg9NrvUTaXvv9tCJycznx8DpBe+/gihBEfuPPxJQvYuTr0C+DIJ4BRhHt5eFSk9MqnlLKasoQr92a96ERD+TZpUCm1dYD9oq0XND7PAqRwEyCpR4ODfNrlwCk9nDCevD7+iH0Axna4OYB43O1iQWTGNjodwi3iQ/cz4jSPt+6r24AxztUnQFrn0IDBAiALFTMAXCp/Ur1tgD4LuF0BDyxgvAKmBMTbAJgxAGdr4Oca0OMAP7YERH05OIx6jC6JerToUcQDnCgazMJzgHFnnGglFkA5LWV413gNYF3jlUUv9liAsyCkZMW7KpZ5+IlkZqRpRyXJMTzAWdwWzX0DDWHWTM17nwixPz8VDTDMJs174zBrXkl6olKlSv+7/gIjmsWAyo1PnAAAAABJRU5ErkJggg==","x":48.0,"y":47.5,"radio":33.6}},{"nombre":"Meowth","numero":52,"tipos":["normal","dark"],"generacion":1,"habilidades":["pickup","technician","unnerve","rattled"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBCLagCUQQCUWgDFewjNpADVWjnevTnm5ubunDH/c1L/1QD/5oP//7T///+ZBZkLAAAAAXRSTlMAQObYZgAAAlBJREFUWMPtlb9r20AUx0/2P6BnMFZaTJQbiqC82BC0dO7QpQEhtGQKHTQZOmbwJE3XwRiydepQsgQ6JEsHryWTIfigIAovQ4duEbRDIVBw38kNhS53Hlo66DscGu5zet97P06IVq1atfrn6mwLYGjWcEugo/8W4MEG4AXABQAADPNjBvjLdwQeLb8L3HMFpoCT6/ULDXDiCFxgPrliYLBwAryHC5ysfzAwdQQGl5Qv82d6MH3vBgDevlwvn1dKXTgAkk1gnV/lh1Spwp4Hj2TYu6knyw83t0w4JA5IS9r/8vSwNkAhpLQSQ9SnNUsiqVISWW14w/lov64/v/lGzFjLSYYC57sMjEZ3SCvoHowtprXE+Q4SjXbvcAXiyflbmwXCVxvgNVZFV8rzsS1vvWpGRNXOKUnJpvtj6wiYaTKEwdh0nFpzEVUSgM+uCoAsTu1AoOYni69sX/lxFieJvT6Ccrq4VEhSdLPMDsjQCx4vopKQQtHP+jZAkhZeKVWxIuQvyCxAhzSFMlAQAGHB8dkA1DTs6RUopQCGJiZL9QWa+GhzpxHb9u2AB6BmDBAHxf1gjYhNcDANUHjc0nhmT4NUJTVAcwWfHAbHXs+Ukip90eGWcHqBGkD5vL/ynSb+zOxXvUhV4PZERMoocBlM9/XKKt2m/W+g2OIZDfj0aAvAM5uD0ncHlP9rcZPEqgEcY+oeZFyqjXO3W4rj+B2ZzlH0MXHIg5em2ZE5mtN9Fsf2f3hJkm3OhQdZmtqL2zzs92w/cRhKf3SfL1q1atXqf9dPwMHxzH44cogAAAAASUVORK5CYII=","x":47.5,"y":47.5,"radio":27.5}},{"nombre":"Ekans","numero":23,"tipos":["poison"],"generacion":1,"habilidades":["intimidate","shed skin","unnerve"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBBaEEp7MWqDUhCcEACkSou0ezHFQRjNYrTmrFrupNX2c0r/1Wr/5pz///8fZlt2AAAAAXRSTlMAQObYZgAAAiRJREFUWMPtljFr20AUx20TErzd2U7oKLv0wOnSIvDcgCEkpRQK3jokCjxQPGUKFBLoUjJ0qSiCF9HBYAgReAmlcNwX6KDF4KWGyzfwd8g7qZRMujPdgv6Thv9P7//0nk6q1SpVqlTpiWtrXeDyzZrAxbrAvhMQQ/gv0sLBj0rJ4O/1+cTJrxR6xUNanVn9TeNXMioKfLL3kDwCti5vmBUYK/Vz+BbzTBc3U3uiRP16P1nkQPN0ai+QSMB38wJI7qZOLcvvwwPEgK7vmBOAuQJqP7IPoTkeSwx4iAheIo8cxkzW7ouRIEAk0nMAGry1PRp9IKCH6Llt6PbV1WeMoYV45AY8yzID7CBGTv7G1yz7ggJYH+NXLoD4mP3uRwBMYPzaBeibnncgZRxOfOYSCSBspXrJ6r7vO5Xocp7OVktWaxPB3Pqe3RvArQRAryau71e3dG9Twu5Xstun5YtpzFRiYMm0iYq2yQD50No+WNYjTGSEkVnvb/lMAILyAgB0/wLgBXBc3gEqQGES4XO/5TUCYQEoEYYFQPF7AoJyYBMJOO5JxNmftj8gO4jSp9TARGH0EvGHXtIMyA67FsAcrFRA6wXNbEBA+WFMQGL811rPC+C0fG4bxQlDifR8aIBd22l/UABaa96hHtIJcwKogGb1zv75Gbet3satAVKtTRTOuf1NOCQiJbm9N6T6obGne+7f2XpnPT9pj3eqX6ZKlSpV+h89ALS19Vuj/ARdAAAAAElFTkSuQmCC","x":47.5,"y":47.0,"radio":26.8}},{"nombre":"Arbok","numero":24,"tipos":["poison"],"generacion":1,"habilidades":["intimidate","shed skin","unnerve"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAQEBBSOXt7YqycEACkg8XFQRjFpO7FxcXu5lL2c0r////+TzRwAAAAAXRSTlMAQObYZgAAAztJREFUWMPtl7GK20AQhi0d6T2S5QTSWCuWa7NaROrAcb1WDK6dQuB0uWBUp05v0HWX4uDcpQvk5TKzK+kO4pUUSBPwFBYH8+0/Mzs7u7dYXOxi/7UZId79hfsr0TRNpWf7X23Zv8DZxDX5f/4lEWdGFZL/ARioNvME3n9pGvJGRDMPMACQoCEAxRwgE+LN6gMInEsEX+Ht6uYmMbqYSSwXwECl2WYRV7i6PZGCI6ZLdVVg+ekkO0BPl4pCL08nmWqdxgQUUxIhIqwfvmOmgfwhm5SQWP6o3340GoD8CVLTwM/6m0xTWhygJpXNRESgcoiQ1yZ/BpbjQAnJ6+ZQrkArqJ+OBOTjEZX1DiKRskD91DIwnkRS7o81r67Vet+2j9k0cNse60izQNu2u0KfTSIUmwFYt+1xR25AAvc7rM4CEk1HJGbFC2cc0WN7BA8Qyv54JRXs758eaL/W9f6+ThDP15UIJ5Fgum7rHR052oQa0AcsQuM6PyPP23onuaNqSEo/0ElQ76V0qFGi4g/noHw9ZIEAS8xpZWAQVTQG2LSDwsQUOLUS/SoaH1MAfcmXw7G/Er3NR21tvxGW8GzoB4RwQMDx9DYS0eIa027rXkjQyPR1d7jtQqK0Bwk5ElHYDECMxvnHOBKRPAzDWhQuqAI9ndflPMy4gKaqsvtAAUW+o7w9yGGtWGNl/f0BMfA8sAJtZz37L/0X1QtgEU/6L+RQpG7zcKSiXmBsXCR9Z1gDF9HYyIuavjMonzRxQCTAr9AM+0Znj/QyrBTPmqUXOPQbRw0U0fpCEyC8hXoG6FCX0l65SufaOyjl9k64mCiY0hUp1pnWvtqG22t3KdOFLnsgt8B5idBQTPSu4geAMa5IMUWUU/pnJQKzbQ7StRAmA8Aa+dIzA7Z3hz8AG1N6FqB+Ex2gutZLldL+JOgkdxHpHsjo6sr8hY20tG66B3Lehtx/x4VR1r0ulJWq6E++4Px3XNADYOj4G6ktkI+cCqehogCp+jxUbWvEI10eChouG9t+9sA5YOqtYYdll74FljOefZ0AA2qGgJWw6XOVlnOAIHb1inU6y58IsBuSw0x/HhzWLv9KXexi/9Z+A0dSFRswicpBAAAAAElFTkSuQmCC","x":40.5,"y":46.5,"radio":37.6}},{"nombre":"Nidoran♀","numero":29,"tipos":["poison"],"generacion":1,"habilidades":["poison point","rivalry","hustle"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBAYnJQ5apRBQYNzg6ysrM29MUrV1f/e3t7u7v//UkH///+uBwDqAAAAAXRSTlMAQObYZgAAAXRJREFUWMPtlDFOxDAQRR3J6WMJTAqqiBOwHGAXDcEFTSSySrGNJTOKuEAKqgjH+uIkaK8ADQUS3Ipme2YbROFXz9PM13isVCaTyWQy/wg6prjvSUdNqieZVj7uEwWXbgBei4SHlz0MByAFUYcB+9fp3bpIlNYyAdg9feC6uXKSFuV4AyzT133TXBALYpfx2wHAc9NcEAtil8v3CQA8XzZXIqFYNtOQCFitqPXm95E6nE0O2NSRiCvBmmfcTi4azMzsBZFBdXxzwMbMJ7TWv0bQpOr45uAA+Eo7webKLtG4RADonGTVw2YEUDsAsEF0CRaMuQYwzLLXVzADABZCJRTGgzB40QlpHOjhZTO5QznA1RECAak9ShjBUmFEAsDMW6HQIgJpyyzN0HJYBm5562U/Wes5BMc2tEJBsw3MbO+FEynN3rbMlr24gy8se/ZWKvReW/bmVBr6btep094Xn5/CDIWp1PmuU8YoOYWpVCaTyWT+iB9z15PwpHwPXAAAAABJRU5ErkJggg==","x":46.0,"y":51.0,"radio":19.3}},{"nombre":"Nidorina","numero":30,"tipos":["poison"],"generacion":1,"habilidades":["poison point","rivalry","hustle"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBAQYrQYOXM5WmJKg/ZalLSDg4OLxc3FIBDF5u7V1dXuSjn/nIv///8CZUwCAAAAAXRSTlMAQObYZgAAAkNJREFUWMPtlLFqG0EQhnUgTikvIIStQkWCwbUPg8sTXJblAmmCeguWZdkqeQHDwbIM9wSGgCHWIZbpAsEp3KdyXiEgSJHH8OxJbvdWBFLdX0hbzLcz/87MjUaDBg0a9C+SR8an22OBdpReHwno4hjglZPuBZAxfrRr4ABIbGMAgAMg0RWRQE1WrlNEE2G58AAF6kIjxACtB6gmzdybcyj7AeQdkGK1yS9e3AQtWA9kKeo8z89tP1C5A7Ah4CrGBALIsmT49nKV5xEljbWzDaLGfLX6mAPrJ7jTSMD9ZQdU/b0e+wROb84IuDAxwyHRA/fvVqv8SkQAqSMANBhKIOf4NWJaPUCi+DVg3Q/4ijxgpZh1c9jbCMSu23Z5Agrqcd/Djh0lcAI6WTC8t9tzsrxdqD0Bor+oWwB9+vtvF00YX/eV9JMi7+62HjAlVVWMwt8dLinw160C75zRORuVyvTOt7/+8D9lMrirouuCmIK03rhVTEq5Di11Byy4ga4dgtcEFKG+VfT4yy/KNOiUBcEMAVloMtoTc/rEgBPAiWUwC1U0Ic/LrOT0oqqBioP1QCDB5EH565IpVk7BnHvjLAQkN7ud755oG9wa5L51ItjrReavY7JEbGvkVBGssxCQdL9MctqiObZALtYRn/CZ5I0zlET5PYoApn4falolplQUkHigQqyZtDKmpMnUT11ZFgm1OSbD5I+C/cVMsDIGeP1gv3WH74+P77MYYvfhx5682SVRQJZ82p8+x4QPGjRo0KD/rWdOQxxRkxbd4AAAAABJRU5ErkJggg==","x":48.5,"y":44.5,"radio":28.4}},{"nombre":"Nidoqueen","numero":31,"tipos":["poison","ground"],"generacion":1,"habilidades":["poison point","rivalry","sheer force"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAQEBAxSkpatM1ii6xzWimc1d69rFrV1dXmzYvu5qT///+cKbiBAAAAAXRSTlMAQObYZgAAA7VJREFUWMPtl7Fv21YQh0mB3vUkGkLQpXyknRSexKO98/GiushS1yAEI5slcHcT4cFjgw4BOnUIDHrvIG7OZED/XO8eqVitSOtpy+ADbALSfffu3rv7PcpxXuzFvkPzpNzLHzOAHy19pYMOAkBsEZb/RUl07ZG/zQLHynF6gMdJCLG0AcJCOlJKiGE80mGyG+idFZJywQQOc/3RooYeFDPOPhzn+fR3C8AJzwoGskMGxhZAVhQTkBkcWQJeUcwLfAwhJ+CjHTC7Fu9DOM1znfV3AxMCjh5+oK7I8whsgDnVjNwWYwGpTUYZPFnf5hg2TDg2QBKIyLgnwmoaQJZlOcD8EhJUNkBQ1vaFKker8blqiMt9AZ8Aq5wO9gWaJb4g2uZ0wMTfvj3gHOT5Re2PSlhpTIRrU2hxeDhX3wCMOCv5rAJ6xQyjDYBEhPokaA2NHCkrIFEbOaWSmz2R2/VjQSYD6rwk3QRolQyS84ftVOY8CvEwJMAMRWJySglCQPXXtlqc/8leYUxAPQ9MRLxG2wb3VtmJAVRM4S5rAjGPohrYmtbeY3SiOKiinF8vmiXe6t+4DrLz/xfde8DAl6ZMJXWZmzWSq7uF3wBbRftP+zK6rap/mMir5cJF80261SSDBkiFP729JwLgtKqW+ldhPt0WkDefaqDv40gvl9Xysgb6jmj1d96YSCgcBu7v7wm4qqo7AhzR2rMBRyL/HuJU3/JQAw2G1s+JmeBQBKSaiSG82gXU+4vZWLMNYcSPnUBE3TclxxuSY3osdsWX3P2nI30zpOeF1hfdQ+rxbFHrgZH6YS2vhyl25jSJexQ9LDbkm9o17RanYwhpHM7o1v35A6y7lfqiG4jPZhDTjZXgnf7W3n6nOHlhWBTAfzH+VGltujvXBLQXgZPZsQFmoPCXqqr0gu5dfYOtgIdYTK45fSojiVBRt1bLOz4NGpFB6107L2J+ZyBA0dSV5F/yOfsYCNX2zkOvC3wCcRwhb+ZRWRr/RYfoRxlkBlDNZo7yqfG/6JBwarjQpK8acRmRrxCHUzOdbbskSCpYUFVmFkDTp1Ry0CYwNTEwwFoja+DG5w87zs0VG4ASXIKghNJIdTafS98rpoJBim9p+lwz4373G4pLQy1JxsjLqJDb5PfMRScGSoawVhXXbIPET8/NZz0F6VoUfDxZyc/9HS8/ydPOu+Lz6kF0A16WZP8BGunptHdfMaPbJnUszVt9RVxFad8WcGn9d4/C2r/W5D/2/N2zZ/wXe7Hv2f4FeblpFxkL+ScAAAAASUVORK5CYII=","x":45.0,"y":47.5,"radio":41.1}},{"nombre":"Sandshrew","numero":27,"tipos":["ground","ice"],"generacion":1,"habilidades":["sand veil","sand rush","snow cloak","slush rush"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBAQOXspe81zShiDYhCDg4O0gxDNtADNvbTm1cXu3hDu7t7///9Z43RjAAAAAXRSTlMAQObYZgAAAc5JREFUWMPtlTFr20AUxyWQM/sa0+hq+hG65BN0MLWCFMjiKWtJh5BBIXAHmi4Y7oGyCEwapVNH31Yw1cGbmikUL8ngLd+lFzv7Pa3lfvP97r2/3js7igKBQCDQm1nP8wM8GcycNDihCj9WOeJscPqLKtzlQlR4uiqpwgIQrYBCUUNkFrG2V2uykEsAtLoYUlvqsEZhQZKFyrWEsofwzgmWSU3NEH/SEq+fUq2HVKFCcf18oKklkn0X4fKQk3tKHlyEB9Zmkhq7qO3NetkIQRTi4vFm/bcdSRC0bYrLtTvfzBGIIcbdB9cQz+o3IfEJqSxNwye1W45tiNyX5AAU483YothuR2L9QsHbj7m1ejvr3CvE6is376egdeYqTCrwflz2594cT0GN5tlo4hrzCQkwY35+UynAPO068A4jsUfGGMYrC5CCBO8wcnwVlt9rBJGC9keYIr83pl1YEFKBP0KUi7I1y3aBnRu1IKxHLFXrWNROKCkvO86AvwpSg1DACNvHhHJGo4WAlJGe3ASccefmQLo/io7OLTDGYgD1mVTgdrO7OV3RCiQXL7uDY/xNe9Ts7eIv52fUX8sdx5u2n7C3aXr+PbJhFAgEAoH/hH+EhMD5L9XH/wAAAABJRU5ErkJggg==","x":49.5,"y":46.5,"radio":24.2}},{"nombre":"Sandslash","numero":28,"tipos":["ground","ice"],"generacion":1,"habilidades":["sand veil","sand rush","snow cloak","slush rush"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBBKORBSUlJaSgCLYhiLi4uUewCsgzHVrCDe1bT21SD///+5U+L2AAAAAXRSTlMAQObYZgAAAsZJREFUWMPtlr1r21AUxSU7TVc/N4JYyWA/KpCymQyhjoYEbEqqyaYPvHZs8BIohNDJoQJ1FAmEh6eQEtNLFjeB4t4pBDyk+qN6n/JBFz/J0KnoDFl8fzn3vHsMNoxChQoV+jcq1RccdhcB3HqvFNWNEs9rEDnHTlgvOb28BpF73A/rjujmmzfd0O32RVXkBBpmX6x2heBc8EaeAEOra1mW4P0hz2XRH1YdAnr9iFxyOLyIjt3QYsKKQgJYnidlUUgGbiTolTKP1zbc4YSA6usoFFXOMoFgxw0IWAkmoSAHUeFczwSTLziJRIAEUIQuFyID+KGA94gTISzysISuHSYzArmGBwro0H/nvKE/tinYkgxw9WuASIdzHlJoAbGCiDX8TBtRk0RPpdBlsAQto3TWocQ0Lbr6xlr0PKlkp6OAKs/cKQWmm3L3wUD0HH05WFMBjAFT81YaQ/81ZWt0ggEBJDWvHkp7ueZvAu5fncM5q6bzPOMSJ+RwwFrnADVJDj01r0ndXptuI/4CsGH8aS/m3DvjDc38Et5IHxGgCUC3iyUp3tE1j4aWyWAT4JAetyZHKOXpWx0wrSwn9xRgjCmA+JNM2oeH8zYiwNinALQQTmVtRH+PiBjdzHkivH4TG2X2DiDYwmn8XdmcqSA784DBXUyLnQKw5OgROKX5lXlHuPbvK8ZLnACsJ1vSHquV5F48v02+ApZwaoM/S47sMYWWkmnusD9LFIDxRXKXMPim1pe6dpdnV7eUYSr9ZDCzHwFd9crgE+DJk2RGBgB76tLacrcuCCjJ1uXgA83v1jKBcku9iNdkrN5mzDBr+gjqZenzEudPm5vtDIdUGx+fNzFlpgUZXPLFgI198OTjt8YbUaUyDQC8pzJ4m6qOGbFtaDyXp3GV1jGD+Ktr5cRPKsYCMpP128V+AtnrlcUAkxmFChUq9N/pD6/dPpBVN2AqAAAAAElFTkSuQmCC","x":47.5,"y":46.5,"radio":27.8}},{"nombre":"Nidoking","numero":34,"tipos":["poison","ground"],"generacion":1,"habilidades":["poison point","rivalry","sheer force"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAASmIQEBApe5RBlMVaKWpzc1qkUpSsEADFxaTVc+7elPbmQTHm5tX///+WwxJ9AAAAAXRSTlMAQObYZgAABHBJREFUWMPtl0Fr41YQx4VAznnZ/QDipY4aBwJBhJ53G+jVVSpEZAi9VJBLDg9ep0jQc097MGQXXQ1CMIY9CILB7wP0M+Syh8K26LD6DJ15shM7a8sbaG8ZAhFofu/Nm/nPPMuynu3Znu2/t6FlOcPdPvfmVJYTT7r9ndvFg03PoyqM0e0G1BLwXGekAVB2+9vldBGTp0YzFUawCyjiagGMtDr3T6MdgLV/ql0rMMDs3Pf9U9iRpX1/VFkj1wmUVi9eMLBji/0TBqpIKt7gpe9H7i6AYlIzz1O3FNDJmR/sKB0Ds1sEGCkDfD+0uku3/9ofZSmWEJ0b4I3lYCdgv/a/0ymiKhl4RUDUXWv77GU2Q7LCbHDmOgDdx/7mZYbGQv/k1Zmwdtf6h1kL4I8UEITQCewBWboAfjp74wF07zDSeo5LK9ifCLeji5zwnkix8KQnhVBuZxeFoXGfF0i1AOkhiqEthDDvNp+Cien8EqnaaSmJ6wdN0xCxpzcQkOEkNkCKdNww1lhKORYip5Nk8y+OAnSC4JZWrd6XqgAYoMYiDI80Cpe3KL7wp/cTTQmqBuWnUgWc4ZGuOBMT3mK2vsUevzAAxjj5B6KIgGKqY00LsQSzrHhUBUqpgiOT2G8jRUUjgOgpAygex+QgcC4jA4g/IpUsAaSVUhLhnl47dlzUA8qlkrok/7dwkd/QXMIBp41AVm22NhKgaAZUrHAg5pPf3v6pcgaoeH1F/h9qFhXMV4TVy+GSxBNaAxTHEaiLPM8jIyYCyg+1pwKqxGQNkBQQCRyum08h++c3RIRcDpS1dzl+BIx5uWELNH/f5YYIQ45qgKXwLmuXxPLQfr0+mA0sS/xKQPOZAbMIQMBKvKw9PVsZUzZ14yIJB6Q22uUuH/dbIOJsqIsjPVerDf5LuJRjQvIUTfPX4U0LKFlyZKycVeBqfP9I8syFOMzvAaTDSyDtrgK9B8DOFxa1QDAIc+9Iwzpg/fzweLgGQGAfN4K0mW4dUkuAYhLCg2gomyM+wrYREixDuopESa0dl1pkLP4tQCjzJLki/3f5DTe3TDHTMxqJZbDZHw7fUe2SnKD3CIFH4si0ppG4+QghRgdUt6ZJmjpPS60rUEj/aFZtBBzE6Lhp7c4A2mOAhluprM1AsQA+U0QZAxAj9/fmOUsNpmQL1AbAaUXNyrfM5juYAAg+thtQkjJq8UoqAkq1+cwxaVkdfjT++Q3HjlOvn8Y0HzZXgdUQyWWlJzxDSk/SzIEtd7YBYKmNoAXAozbfUma6BhUVtyWSmBoaoQXcLgAkSyMBA9B0oD+x/VIxohYHSQIQTygiA2z1txY94Np8xzHAy3f4c0wGsGxB0aEgeUPn9e6YkGTb2/0pCg+6gcRMvEUOnam5HruAxHSmdJfAvAW23u+9nCeMWC4YE/AQ4sYfG4tb+V5Z87JeCXGnkXZ/b3h4fC1gD8qmofkk3K/9hW973EjBE74Jegy4TwCs66YeP+mzo3ddP2kDzvTzx9qz/U/2Lzzz4UFCmO2kAAAAAElFTkSuQmCC","x":48.0,"y":50.5,"radio":40.9}},{"nombre":"Nidoran♂","numero":32,"tipos":["poison"],"generacion":1,"habilidades":["poison point","rivalry","hustle"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAYkEApHMQEBAYzZxiQWqcSqy0GAC9YsXNzc3eQSnmnNXuve7/alL///9LckoPAAAAAXRSTlMAQObYZgAAAZdJREFUWMPtlbGKg0AQhgUx2JrKOqSwDEgOg13wASKywWCwuxDIC1wbloWBTXfkNQ4OMQjzCPoM9yw3mnCtY3Hdfo3NfLv+zs5qWQaDwWD4f3YT6936T3R3TGGocyvrtmIJjaieQtTxBATZPzVixcqgm0GAFoG7QS+4Xav83QRBo/J8lbEyA8BKYO153jMMSygw9eYLVgj9FGqq30qLK4j26i2SrXQYsS9UD8c2nS+TgDYaF869oFpvniTBGhkhZoPQDG8EfOHbW/aC5Jz1MwgR90IQUT8Yx+ksEOOrn24hEmvNEJyuwwIgDaSUwGndsetaDcqHCKQYb52rBO2AJMg+vOSsj0STq4garsbfyLm9hAwARabGI0S6FwByVTxO+XpcsIGMOodI7R8n4AgRIB4GAU+cCbIrmrYfEkBgwxIe7yi/4AVLuGD2AYpiA6vRVoz9zEldCZ4wixtaOizo2nvbc66ZGXUYQgdpduz7J0Mos8M9tJxh2EJOhM2mpCkrS9YVM3yl0KZ1N4eVNQk7NL9ug8FgMEziFz4cwHAKFhQYAAAAAElFTkSuQmCC","x":45.0,"y":46.0,"radio":21.3}},{"nombre":"Nidorino","numero":33,"tipos":["poison"],"generacion":1,"habilidades":["poison point","rivalry","hustle"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAlGIQEBBKzaRaOWKDWlKDg4OUWrS0GADFxcXNg97eQSnmrO7///868upCAAAAAXRSTlMAQObYZgAAAoNJREFUWMPtlrGK20AQhg+zkFq4MKSSFwUd5q5y4daYhY2F8xLpUt6yMLBclSqQLhgCgTRCIBhcpnN7YBBbhTQp8i6ZWd9dquyu20NjkBasT/P/MyNpr67GGGOMFx2b55VQOdcLLJ+WTXcZoHB9ESCwzwIa3Dwt7FUeoMuzoLwE5BQYEAN2WVUSeAZ2Q280lDlAb/jksQIwKhcQDbYzMBWWGZ7B8LGdF1A2fSYgEOcFA22OIgJ22BZFYQSabGD+DKyTigAqzwlmhi2IhKqmZ2BgYFUh9SFlo6HrwbKF6arqoRSpwuozMC+my9WCcjXZwHL5uqalS3VCPALT5dIxAKnCBqBpCwYqFQCxTmmSBBTLFdZAhBGJOmmQ2MxnxdS1dH8Fqkm0W5gB3dzdzdraaodp2+IGe6zxDkiQQsSk7VceOWaW9dCiTwJDAHoyj/RzSeD+DGDvwu2hB62iDyrpPgw6MECA1UC5IrYVWfAPXxEpAVCRlAYbE6U8KfLtH4ddUNVxsyMJlOca3b/5hti5oIonS/8XEJ4ToKvooEkQP0xkIaJISrmgmzeIQYrSAYi+/8QpFEhCaJxlywkgNFpWNBl2IP0BjA7TDblovzOw89QGUqQgATi8vq0MWO9PdhNSRIfj5oTtp4+agINX2nAKHQce+uvPRy0lfbEckLLaqigw8XB9/GEELLqdt5q1JUzU5u1Rl9Su5uA7VW64E9G6mqCB2rWgKaRVnWoEvzZKApTBw4mACVi7iQF7C4qP+zVNCVe03qovEWC736o1bUvoMSOAv3eTD+9jkqTcPv09oZllMbLM3f5U9tc240v9L27f/ZYXARP586LrWf64QR1jjDFeYvwFqMtWwBf0zjEAAAAASUVORK5CYII=","x":46.5,"y":45.5,"radio":31.4}},{"nombre":"Zubat","numero":41,"tipos":["poison","flying"],"generacion":1,"habilidades":["inner focus","infiltrator"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAQEBBKQXtiYmJie7RzIFqLtO60Upy9zf/Vc73V1dX///9Jkh9xAAAAAXRSTlMAQObYZgAAActJREFUWMPtVbFOwzAQTUPZY6hYWMIpMl0rNlioda06RhUhYiRKj86VisVemfxAh478Bl+HnVAJJKhvYsFvyvCe353P7xJFAQEBAQF/jZ4QfhLi/kuIAWLi5Teb/elLUwH4+ea2O/6MEC7XDD6lLZ8auNQ69/D7ll+19Sw3oLX2GswMdYK4dnyGAe0Fi5JrQG0PcqIZgtagEwxLVkWtQVOxBa6i5Ua5WcmC1YLjA4KdnEScFIwWlpAh2LcRG7BfmB4WxIYUompe79pbXXnfUUyEiEOjV59j8PUcwbS2gle9tQLbcuGPQka1ap5ettFwodc5J2EZqUbvtm4MOS+TUppyl0eyXDNDHMtFsctjUzIM+m2YZVW85PGCYzBrKLMXVRU6H7IEk2dDYONgX8S04LR8rO9rm1BS84zm6fdCf8ZDMXMCwrqSar+jpkS/bqbj7axLkBOljo1E9aHdd9cYBdNOkDn2YbpLHLyLk07QHe7ZrHElzoWQ7mQcI2cP35xejZzAPtqxAMbN3sDp6E26VKDd2wzFUdQbvbtQWAOnSP2Sa5HRxQDHid32A1TAKIrGlpt0PwiGSY8evwzWmfgsRPL9H5dEAQEBAQH/Dx81ZJax6Qc1uQAAAABJRU5ErkJggg==","x":47.5,"y":46.5,"radio":27.0}},{"nombre":"Golbat","numero":42,"tipos":["poison","flying"],"generacion":1,"habilidades":["inner focus","infiltrator"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAAAAA5OXtarO5iEFJiYmJig82UOXusUqyszf/NarTV1dX///9+jFFQAAAAAXRSTlMAQObYZgAAAzFJREFUWMPt1r1r20AUAHBJpOoqualxIYOtK8Jtp+iKoJvThMZky5CpHSI5HA10yFCwyGYh8CNjWgoaGwwOt6VrpwyZmj+q705yKtn6sLuV+g0Gn95P9053Op2irGMd/33ojLHj7L/qdMsaUEq3H/4/i+MML8in1PVN03hoUBtW/O24vBpKLQugl2lTwXpRJvQBdTAd9nKtLQhLhH4aO13MH+WbVYAwZsX5lsw35i60AOz4uCjfBxHz+bKLgqLw/lAMRBchdecaWXr/+RGkACya70KPL6EUbIh24s4V1IWyihIQ5rrQZwWVg3wXp5fdCqD0JaBZ8HWWHyllIMz2oDn9SnCNETpZ4D6vAucXF3zyLgsU0t2X+XxaBIJrzvukreRqGouiLjg/K+yB743zQHcgQsELwWPOJwBsBrR2UhNEQTkIIBmzyCVOCmAcICgYxDkfQgI0/NFf03ZSE4rzYjDF0V1JsGuzwcvdtrSQirPFigIcnQRkEsdfKHUeAJ8OF7t4HIjHJwGLJaBGCnAIfMj35sC+vHKFK0OLBbBIAvpiFoQY9hZWEl6Z4vJ+1HiD+VtEbHQ6Ap6Eubi4xa1w4l59wG3x0/uBAAMngsJ8RTWTWoml2LjRUZfJQZBulFT0ffGxmhK8dZQndBaGRoMUFL1ApgSs/RS3XtoRPw7Bh3TAiycaAy9NwfY79ybGL4L59GMKeoVgQyy/0PbuBLizRRdimks7EF3geg29HwLcNHDkcg/AdTEpBVOxmzU7QpiUmpCCXgnYEOsJIAWD7WQLGFeBfgYQmoCoHCgHMmWUB3AwKf34JXvEyEvBSQKGVSAyWzDyJbAlMM1+VAHwy6q2Rv6hBOwERpu4zFqfS8GOXIcj/ygFyZdZ3aw5Jez4R4cSMGO5Y4W6MvBWB+ZfgAZj3pJHo63O4YrgFvNvJbDqcmXC1g2CezEEjdaMQqMotI5YGj9t5hukDqh4ktJsj/qWhR2wNtmuKwlfM5tZTXydGfOZT2sBnu5cX1GbeHvmNX26xEQQF5OE8AyVLQM0Ob2qOEKqEtdOc2a66scsovkH2EtNtWqsCDKxMlANZR3rWMc/Fr8B04+LbiCd/5gAAAAASUVORK5CYII=","x":48.0,"y":46.0,"radio":49.3}},{"nombre":"Oddish","numero":43,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","run away"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAIVBMVEUAAAAQEBApOUpKWiBaaoNzlKSLrDGUtMWc1UrF5nvuOTEFHMmVAAAAAXRSTlMAQObYZgAAAWJJREFUWMPtlbFqwzAQhpXIeI4ak7mEPEBBIJQxQW7nFItCphrBYT1A8VwMRp0DwXqAvmdPfoGctw76QaDh/7j/TpLNWFZWVlZW1gKVbqG/85JsBlx+nOCFCnSfrIz+BtRQZRjZ8R5vYksE+BhcRAB38nEfJSRARY8AV4RUPIIMWv/4OKyUU4/75lN0WusxhGHnFGVQ3k9y6BD4BgUtoeXjPWCoBLQAGwKgowOXgHYrJeXo+ATKhS4ECQAD4XpwADcDO4CA2GNCAWw7HWAnJW4DYbA4nDQgCVgmDJQuFFSmxUQIDKQby421zSv2TPSzou+tvWAJSXwRb33/hQT5ehcfM2A31AdX2BRpAVDb3+SvT3TA2qttmgsVMNYuq7Cu3/d4EIYOmDr5DblpVplZdGA1+08LPqwC/YJegO0rIcT5mexfW4xzMGc6kPIf6oaeSWD+pyVTmiclRP4LZ2VlZf1b/QGl1W+/JpkjAgAAAABJRU5ErkJggg==","x":48.0,"y":49.5,"radio":19.8}},{"nombre":"Gloom","numero":44,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","stench"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBAQMUpKantaKQB7g6SDORiLORisUjm0WsXFcynNc0r27r3/cwD/vUE7F0yRAAAAAXRSTlMAQObYZgAAAopJREFUWMPtlr1r20AYxk+mVJBJF6duMAQciQ6FLNLhrUMNwnhtxG1ZDObIaE8CgzsFc+CQoVugQz0ZDpxZoNChkNJSU/BkMFym0hoa62/oe0q73sljQc8gCfT8dO+XdEKoVKlSpUo9Kmw5O/kPOL/YhbDOOR93C9t7YZttLn/2woJ+BuHUGOt2eDHi6WTBeTesHaYJf42Q+GACztMs4UdyOUnTbxcI7c3MQHo1DsM2T5MHAJDo6/1P+CSZhJz3DjlUCmKaG2KywHcxySANvnkEZqYWXG7a6SLhY1iCQfPmKwPArj530jT5Pe7wWwWMloaka+wH5J0sxl32HQBb6oE4rrHe+eSBfwSAdZE9lLoqwW05BYAvvvAciIdirhnCvRsppThoMX654QyAuhBCV6SbDIB1jNswToy1Qgx+Xd/s+2wrZbyeweiBMJ4NhZhqFhhJAIZyLabK31XhiJmjBe4HdZWFwIz1VPxyoPPbUg7yNFaYYFz1oUD3v5AWWCE7y7arKsnlQ4iZtgnQIsh7tU+oR4hHI/9tttUDDqSx7XsUU0rfPKPkONPPxUgBK9RUfiD2o+BIamd71AfAqdB/igJrLbRlGiB7iSo0ynNuwtmpawEUO8BUKLlWIm5EGrYwff+eA/ASY7zvvoNaNSwjYPUrNLi+fr/4eqwANDR/YV0aue7JySefBsRBsdnvN6FAZ2d3pzkwMPoj6LEi7iCiANmmiKCmfpXkgJom8wJQU8dSXXilDkW2FBcj9HdaYYGi+4+X+4Pie1bFh9aRHfY4SwVTLQ64nnp6YaACrQDAIoFbDHgBL8IxhEUIdRtFgGruR0i9d6eFMsb48QJ71Ec7ycK7/W+UKlWq1P+hP9GtCdOZFKlIAAAAAElFTkSuQmCC","x":45.5,"y":48.5,"radio":27.5}},{"nombre":"Vileplume","numero":45,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","effect spore"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAYKUo5QWJaYoNzGBBzg6SUSgCcOUHNYhjeSlr2c3P2i4v2rLT/gyn/zdUa5qpUAAAAAXRSTlMAQObYZgAAAtNJREFUWMPtlb9q20Acxy2Dd4mkxM1QYslLO5TKlxcIFnkDkSLnJTIEkaWQISD8AsVLoIOx+ZnQqYuk0smTLni3XQRZghc9gBNz/d1JaZecdHPR1xiB/f3c78/97tRo1KpVq9Z/KAOFD5dLwd5yKcpo4COJwNAr/edoTJ+pS+/ZMw3hm17pZ6uQrX7M4gVb0wSJcuCcLtgWADyYhRBjlC2UhmhR+nMHE9+/OERqhvQSrssDJACTqyzbXCCAIbCKCiAEuMpIL3vkIbCvIQQlOfHOw+TWIr2Pm4ux62IE15vqZTsQgnv2YI1GXx4vPZFSMv4sA1qDmK0wj3cP70d+9tXjRSMAY1kAL6bpEwJvM9/PNpd/i5b1tcXX4/8f3GKTfO/7EiIeQAp4AkDDgY+6BLbFbVgnsJP0tcXj08UKsDnuGQIp/oDT9ItJgXSHwNMYi0UoLzml0d1WDjAMMed+MUtFjwCmrwMe3GGE+YC77xiMIYrzHsgBXHI+uGdhiLGWswEtmiYbjTbv+oAudkkyW7AkxnNEU76P0xJgLlZNYorZzPHc4WxjAMm0tocQ8VV5K7nmNEx33C8bVi0AGKRrPGNYO40iEOWjX3YctGA4BsbyCL93MPVE/sG1dLjbwQ12NqYJfhiDaTvgkvsbWvtmiIUnYRzG6RICAZReS9obBPCumIFIxiguwLIrIxhCoWlwTQixq269dkHwWvdUAC0vNBD+HhKVF6tm5HYD1/9gKQD5VW8copdHONaVXg+ayIbLOVEECLE45PRtJaDD8zEt4jhOn3yq9pu2w9M5Rv++c9qvsjdNYjsvsvedSqBLyFG38PdJp/oVZxGzYb34ewoVN038igKwjiPVF7WZb0OvoSyTb7XZUQc02zTNJtGVgT2xxZatSOBe6HnHTnTVAoSxeeyoENpp/+WodZ1ThXnVcCSKdZtdpQE3/s1D01BvVK1atWq9qj8wpdOq/x6T5gAAAABJRU5ErkJggg==","x":44.0,"y":49.5,"radio":31.8}},{"nombre":"Paras","numero":46,"tipos":["bug","grass"],"generacion":1,"habilidades":["effect spore","dry skin","damp"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBA5KRBaWlpiKSlzShikpM20YiC9QUHFtCDNzc3mgyn2amr/rGL/1VL/9v8fPTZ8AAAAAXRSTlMAQObYZgAAAfhJREFUWMPtlLFq3EAQhldOhF3uOkWcpElkggpXRpwNF4Jd2hACLoSKQ0XIAwQpHFMcLgIp9sBNwMVdfZ07YYKKwf0ZFjdHKrEPEDBuTNKFy0gm2NVqVWc/EGwxn/4ZNCvGHA6Hw9GVNbnfrf5EnXYyTpT6edqcpLQKuLpRl5M6QiolLQVZT7GmbpTat+poLiVn7B2Z6mu78P56Pp58ocPB1bWaWwiHEzmd8JUgOJAUNeZWggi2sMwkMW0XHkspIkBEW4EJsZkHwVYJG9PxxKIlxlbyEICeb9O76VsJw2FcG9EzKe2EONVxAvnn7Q1p09GjSBM/EgjhlWgvXx3u/X57UenqOwlh3l5/vPh0O6MExCSHHF62Ccd68UGQgKOoZyOsar2YPZmViOfLj9QRBKItQFf9szeIo51lfzccHoXA2wTcjGgvcEc8332d6qdJxs0daQyhpFXqb/d7qdaFD5lZqDCHtILR+dmM6nXB4sQQkdYCD/5UmEDUo/qq4Mw3C1hyb0/gL4C0ETKjMKDvVTDvVix7ENQCZsCNAlIA3QgvWg/8eqOQxxkzCD7ds7tLRGfdDMSOTJ/BD0p+3x4FFKxFwPtNGFzoJs8osBf84TzNQNxaiP8NZMLjD9oblLzLX3+AQ8E6CeV6p3q/7PZ+5nWsdzgcDsd/z19fpunr0JUF5AAAAABJRU5ErkJggg==","x":42.5,"y":45.5,"radio":23.9}},{"nombre":"Parasect","numero":47,"tipos":["bug","grass"],"generacion":1,"habilidades":["effect spore","dry skin","damp"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBiEAB7CAici6S0QTm9MUHVzTHV1dXeajHuMTH/amr/g1L/1VL/9v+c2L4+AAAAAXRSTlMAQObYZgAAAqJJREFUWMPtljFr20AUx08y9nwSUcFLsQU2Fc0Q6NoOKZ0LJ7jBkKFN4AxqOxWqvXQuNKBBkC3gwtn5AlXXDiry1M3ktg6Z8hl6706OTcPJp6lD/RZz6P3e+7//O9lGaB/72Mf/EYy9apPeS4pi1oLovSmK4tvsyBqQ9SXAL60bzAHgnNuKSuaqAee2mhKu82019XgdV78sAVEDQthpeidWNbCyAxLxcy3q0n6ESkIzZg8sxDXnjJ3ZmaqAFQDsyBaAmNkBvWV1B0xTC6AjQL4G0tTiNj0VQqyBr+lumzrJYtPBxqYnnG8PvRPo1MlLuW0AdtnUeXa9vncrDeBmS9+K+h4tKuXShx2akmK5uXh8Nk1T9rqxQVF8rzZDc+jQqKmnXv3FXROYoVFTZw7AlVjvWk3deDvCx/DyC7VrGFvmT9P35vw4i+HrYrGEu73Uxk5Tsya3yul4rr9g9ChKk3l3JwAkWy7tALpVmVMiE/7KNwKyQaYAxnSbMGwEulUOwIPTOo2FlI7h07TrbpnnlJLhwc2YhTLztMpoDIszrfoEGlASPrx97r/8yNihBs48k0eH0IAS/9HNsXf72/MqCVDP84cmYAINaEDiF33y+ZMfVpU8hn44MkjqqgY08KiXZwfHNNLA0Kdk0AAQEgZ0kpNAAqU8j4gzorEBUIqwL2vKiPPqB5wpdg2AC0AcIzlkOJSzXijAn5yjwATI/IAgn+jjBZhEvVE+cIwAwdIRdxuIUdAEYFc+qh9LADxA/XxQl7gPEF09wBsAo/45MgAoIsih0nKnBkpQhKIvdYX70cdo65mbl6DInWDH0EBVdjbFohIUORl2sN2ve5SBooBY/wOSAAxlD7gZKPJwC8C+uPagLYAi3BLotwWctsA+9rGPfx9/AGq3qEFlZvKSAAAAAElFTkSuQmCC","x":46.5,"y":48.5,"radio":32.2}},{"nombre":"Venonat","numero":48,"tipos":["bug","poison"],"generacion":1,"habilidades":["compoundeyes","tinted lens","run away"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAxKVJSEBBiSntzQSl7e3uLaqSki720QVq9lGrV1dXuvZz/Wlr/rLT///8HRl5SAAAAAXRSTlMAQObYZgAAAoFJREFUWMPtliFs20AUhu0oG7YnT5mqgqyq1vGCNGBSHb3NJhtqNCkqWElJQLXa0+voViUXHKmagTMZhFghJiMBU0HIZDZk4PIARwoZKcjeOa3KcmcyMPnJ8gW87/7/f5c4VpSyyirrf6/HHwoCZ3+KAiutmKPVA3CiFQNOV8tCAH2SA5bKIa1VCrOKpEIvq19osetnq1up+F2NA1X2Ynp7osgBNgE26/7QFXmgynpT2ePIARKIFIBDKcBgl1zAAMbO5YHTyGbsUsYVdCPGyNEzxvooo2C/4UBvSgAi1sUCdi9ifUY3xgmxhM037zPui/o/CkNUKSq3380duTtCgQp7AHiGHWGIl4z7p2vg0ZQoRF2o4F1xYOCn+9SPrrkZ2GODLOED8udJ0iAANseu4MVokX4jYLTI0iH1iwQQRzc+AYMsmydDdAUCioqfF4v0oM8GC1LwGggtwZD2nJHvH+DF12w+TwhwoS7I4KRpwoGbLOUKKMzgvPLzcTaT5DcP/USUwfHToQuATT/1CBBZUmrYbDbepZ7lNIfD/BxaIsDZx7cE0Er9QLVRogLc/0/ve4R5kbnNz5rdHFjq+h2Au4IpVcCirlp+5XUu+gWRRHttBtFCQFf07QZ4Hb/nvS5vp8gtoUJnXLMIaB8hWK5oSFyiM5nR5p/isQXgtkzhA1nvhAa44G6FRyDen0uYkxnwJMRJROAhdJ13PuWAoYsfrmreDnAcAIhO7a6M3ItO95YcoN6LmNpzKaDdCQxJ/+v+MAwD1TSDMJDqfxR2wlBTNJ04qX9RdRyut94K41iTA4K8T538Or6WkdDvw27Hs2ulSKnbs2JvWnTo5QtwWWWV9c/rL7jxLUe/1AoGAAAAAElFTkSuQmCC","x":50.5,"y":46.5,"radio":28.2}},{"nombre":"Venomoth","numero":49,"tipos":["bug","poison"],"generacion":1,"habilidades":["shield dust","tinted lens","wonder skin"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBBiSnNiUjmci72kg3usxcXFrIvVrN7m1azm5ubuxf/23v////+pS1AYAAAAAXRSTlMAQObYZgAAAyxJREFUWMPtlq9v20AUx33WwGCcxa21DDiZVVnLwKI0KihydOA0m1iRVV5QXkVTcaMDJ7msf8EKBspcGVh6JY0CBkz2H+3dJY20xD4vGhnIY7ncx9/ve+9+GcYhDvGfhtnv7zffo2KyD+Cxsizdyk9Vj8r5y0oJr3r0DudHy6q/BrRCwqQ4/67a0yCvkPCisoxqkvCgQgIdLcsaYBDmbpUjKVC2quqR73rCmkoBSisBCHc8YQpRuaQ1CrDjCR0tsag1lrBM256wa1zNXxjVAGx5lY5Uzi/Vy2zHk3f3k5Z6YLKdQqQBdjyZq6LWrVZ0QP9stiqqDjCLtSfibgGtGgB4rjw5ayDNV/MXdbtLJuFuAEIhf9bljMC6Tv4GAAUEtRs+DKUnkrqrIkEIUoK6tUCuPK2BTogASrCyFsBtCl6wAVgqAVZqADOXnsxXgKcAeakFQvr0ChAquAAIdTkYRheTCN6kc2R7EkixTlSjYJAw9IK3gMCgo4AQqKZxsrtPk8BBwEw7TDDBVe90wCCYewooFICFagDMTCAg3METVQBXrdMkYYI/ZxK4lQAXYTPgIFBM4FbmjARQSvVJOMKHwi9UVRnjFBWoFsgkIISsKheUKUu6K6ibCbYBOBMKeNEB4Ii04H282hhKNAOmAiaPlx5m0Jehr5JBoCdEcfJ41BasL2RMPtcdAqtoP/hCHFlHHafPFJAuevqL+cFRgBMUglPKUv3SQODKEqJ/dekHp9hsZBpyMIyTH46YW+3TYAog9zSNmiR6PUHn97OP304plUffMmoAeM//2ru+n92c45amtS+BTfg8e/j0y76+v5kBtk2K6HNgPHtvfT87Pp6NqMwB7whtH0yRw9Cy4vhiNjun8qxcvmgFSBrm2dnQsm9kEnKH6gUUAJmdJNdnCORRYxvwDVGk2btkFF+MpquTT19Vo4uHcEbG9igZj7BM0eKuQYKEkLfI1E7iJLbgeeF+aJJo57g8x+PRNIkNy2oZZhNAAC3YiW1P49XvhjLhzYUTyNBOxsPVgNXw8uxKQEnEf/dUJeqLZDi1v+z1JibjpLXfq5tYxiEOcYhD/Hv8Bru8wH+MzswSAAAAAElFTkSuQmCC","x":43.5,"y":43.5,"radio":38.9}},{"nombre":"Bellsprout","numero":69,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","gluttony"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAABBahBaOQBipEFzIAB7xVKUakGse0Gs7pS0QTHVYmrVvWLmi5T25nP////n+QFTAAAAAXRSTlMAQObYZgAAAbRJREFUWMPtlbFLw0AUxq89weKUSwKF6mCO0DnhlgwiGI/sHbp0DOHAUdzF0qVTXUTo6NClBcHZqXTpcPgPOLmXFP8B6yWpUKe82+8bEgLvd+/77u4RhIyMjIyMCrXG4wet+kku14EG8LjLc7nSaLDb/eQbaYGBSQWsdIEl2NHHVmXYSAmN3frOlaQEhzhu5/n2TAdQ639daAD3e0drKHBZ1YO39WT+WtbLIRBYfM42Rf0S6mjRey+2iBAGBAb905lcEoQcINCfdd5KOxh40o354KW0j6EhOvMe0gIaxIqpejP4QHCReQoA1x+JjFILh/QcCCSCJrHHbD+GEU2RJoI7oU9FCgK6qS+yK2Ynz90M0MKm1BdFA/dmmgqIJ5crQ9cjSwFPCQRocKUoRK6Yim4MyUA49yILuYkQMQhAhOKRpTolIuXAo3CGpbUk82EtUHRbpuc89gEtcEiiuyK9rwjPrq9njLTLi9ckxAbYYaSA4Fcbh4UbVj0ZYEqrOXNUH6LqAXO9HxsVRJUDZgj/uSjtACyx8HDVoBbAQXhoO8C1AAoQPvjC9SF0/uf7VY2MjIyM/usXb0CNsspnDLEAAAAASUVORK5CYII=","x":47.5,"y":48.0,"radio":26.5}},{"nombre":"Weepinbell","numero":70,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","gluttony"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAAIWjE5nFJiSjFqxVJ7KSmc3oOkezG0QUrNaoPVxVLunKz/5mr/9qz////6vN5bAAAAAXRSTlMAQObYZgAAAjVJREFUWMPt1jFrGzEUB3A5KUehy4kGg8lQ42AyB1E6FWK4wcWUQN3DhULASyC2p4RDX8DDQSnZAgft4MWD6JLDnUTWQIzGDgGjLp17YOiQzXmS7QwFnyTo1vtPNrwf70k6nY1QkSJF/oc8CQK3+mY8dBLNOGjsONTHw2HDLx1a1z+VMvAR8m3rgyCQ3HeY51rOgtmVqWybrD5wCeEtI9inRJNn2W8As4kRbFFKlfh+nCnAD20ArWqgWpgBzETpO5goW4KJDYjO/gK1WjUXdMJqew1gpm1C6VltI6hDh6hKsuzX6yUgr2DIc7LpBLdehjQMP/58BETtAiUYbQbhEuhz4KmuPz9A+SCWmToGAPsd3cDPBx8Wn6W8iz9JnkZRfgNUUuCiAeBicX/N650OtGj7JoDfyrs/R4tWCl9oFJI8QHQHAHhnCSAHeSf9XIG51GC3ruvb+QBmarak/DF/YQdKhLzXO3q0mPMVyL+nmLxJEhATvLtaAjFc7IoQItEXNLWYCPIFgPiqnwsHcKsevNRqIk/cnAygxYxzvmc8BQ26uDwQN1wB2GNiBLdjXLkU0z6AlEBMLz9vynAlGWjA98jmq/OYHuuWk0s2VuAKm+sBjPAacJt3vadA0mNqpgmyAmN86gJgJqwW0becSIP1IuyAx7r4VAO7ifSqcZmNbBvoVWtg2QB532AmtUvWv4gDMS4L1se29ainbgSzr4eZhJiOXP5jYMZGPnIS2K2+SJEiRYr8gzwA7iBWS+Hku/8AAAAASUVORK5CYII=","x":41.5,"y":44.0,"radio":29.4}},{"nombre":"Victreebel","numero":71,"tipos":["grass","poison"],"generacion":1,"habilidades":["chlorophyll","gluttony"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAAAQYjlKpHtiUimDGACLxXukezG9xcXFWiDevVLui1Lu1Wr27pT////4VzEBAAAAAXRSTlMAQObYZgAAAyVJREFUWMPtlr9r20AUx89OsutipXEMDY5EPVc610OmGtQGTFqawVAno9IbChkCBkG2QIdOhRQyiE5OOh3O6CFo7RScNUOIhkKHTvkb+t5J7i+w7plOBb8h8fD9+Pve3bv3zNg85vH/xoIQj+HfYsBpeqclZeiwxa0+jXAkRljfihzHscz6shACLGQzcuCTQ3DYWBa+K+X+oZAhjWC8Ahb7FbABjzoBcAVo/VYG+JQqUNvA0oUPSRk9SgiE+qiEx12zh3ZoaQPhBZxzUg15BXW7TSi67ObfL3zLDiwKkX//BmelgGKx5OKd+XztlLFVCtD9CGrOe3H8itl9c05Lccx19AAoRSRgRwNr8QkJ6MUnmcMKAGyrTwDQIAgyYPXQpH/yKdb6oL0WWwTAfZOMOLcR6FGAsgRgHQzaNo9PzEC5IR8low8AVPnKJQGAx2ntJa8RON5LdozAgtTACI6p2k0ud+B1RIUAdl19KUlG3W43SU4HzHBxC/jSPAZajNNdAIp7CYHQZ9XuXpJcdneVZWrvFry0UFjV42eQ0vsOAIYHhAC8G/vbu+B99fuRskqBg2EARPu+o16uf1XKWtaTVnBr2i3LBjy1pgqU+nx/pNRZQ+bjxpoKgAHIIfBvRasFJLUxBRAuAB2VxwCPoKXnkzVl5uFsbA6v0/QKgYqvB87UjBCA2E4xrpRQFTcvYerRVkDflBpIlRj4Wi+FxwoA94E8yC0GRgMEms9zh1t11soMCgAowkt/Au4EKFoN4kUmT2/e5kBYUALm9DAHZHgmJkuiaPtUcuAGAZFdtFe4r4YoPkhvwk0A9OYVhQ1eUpANHix0nsjDAFxo4PYX4BWvUKWupUS9Ui4RUOcia9YM8AzjvrY5aW7lmStAQEz05545ob8Abk4oKwLEkNi5xTg37yu7hoAAYED6wQeTLgcGFgmAScd1UpymZ/hjRG9Q4k/WUr/NZgrKGv9HgLD3/4zVPouiWQA7Cq7vopmK6KTpeJa87Iv0bjx+SgcWAVDDLzNcx3Y61q1BNumMx5oYkHNSaogA/QZrWbfOcLK12fRA0Lt7HvP4LX4AxxOQJJYXJrsAAAAASUVORK5CYII=","x":48.5,"y":49.5,"radio":37.6}},{"nombre":"Tentacool","numero":72,"tipos":["water","poison"],"generacion":1,"habilidades":["clear body","liquid ooze","rain dish"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAAgUoNBlKxSUiBqEBBqtOaDg0GD1fa0KSC0rHPVxZTV1dX/Ukr/xb3///9f2BAPAAAAAXRSTlMAQObYZgAAAkRJREFUWMPtlL9r20AUx3XBpVPBJ7kOEYG6Mngt0hHTsQZBIFmyuOCpRKIPr54M7eTBRmsLNdxgg8FQkNZCQZqSOWuHDP4DPHUulLhPdodKsaRnuuo7SCB9P/d+3Z2ilCpVqtR/SxjGYX4A9xDCgliiQQZasf99t3tF9Pem6O/3pPxCI55I8DwYzx+QIAFd2fe8yejnZi0lKcRs6qFGm80vOaMAzx52wDbCDwqw2QFxDSRgvo0wGUk5X8sVIaf5eguMd0CVMAU57XsT8HAOkghsB/36BP0zCnDyFxhvgSsy4I4wp9U9KUIb3DY4/eez1eoTAWCfAeIYrWusQqMAAM5ZFx9gctVUaMA7+RYPELiCUzYfB6c3q2PZlsEpETCE27uvx2dUCJN4Qs84HAIcxW7sLRnAnOImoV9otJtDs3D5pqkiYHGVApi4OD+9aeIbgHCjMd4U5t2LW1OLASiedutUFeqr302hiTYFMMC4eyksA5vEEWgQutoyQAO0c14HhzC367qAJu49bnNKkzSIV3ZdfNY6VcrcuMI63IkBIqEoNV5VzSPOG+x4QIrRwdJ3RqYvaoX+yvE/qzLdt4v854NEuCLCvkilzfTlmzy/v0iXyfJCVB77FUVfZgMf9/gVFmTm9DTc1/ZKlAlcLvZ9vcgB9gUYBt8yS96X0XkQZRbNwsctt4MozMyIRR/ShO1HUU5XL7/7y9RchsEiZ8Pqod1JNqjmf83b4CyKBsmr3Pfzr3w9TP6vDXnR+aymz2upUqVKJfQHMDfRQn96QWMAAAAASUVORK5CYII=","x":48.0,"y":48.5,"radio":33.1}},{"nombre":"Wingull","numero":278,"tipos":["water","flying"],"generacion":3,"habilidades":["keen eye","hydration","rain dish"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAApapQxMTExnNVBQUFSUlJzrP+LUhCUlJTVzebegwD/rDH////qiO+4AAAAAXRSTlMAQObYZgAAAWNJREFUWMPtlbFKA0EURWcSFNPtwKIwshDzC5LCPj9gsZUISbPFQhqbBwH7NLYphG1EJuTBFHZCfkBIGi02uHD/xSJY2L1X2M2p58zdN8zcNSaRSCQSCk4rpWAxVQqxVRoFWs3+VeWh+SgbAeBlKDd8BNb0oIjgeCAiRYRjIlpo5s4ntNDNnU8A3dF6hiriaLTGDFbGmFFvJDSmg6atsh5dkMzoQoMV3LzFmjKRscE34H0duyvZHPcAUAfeVJIEY04KAOhCeGaZYBt8Ah0zOyc62+UTSoB5Jlt+ttx/oACYZev74/1uiwIdz3aiAW7Ku3fXMDOHmShhXLrLbc0cmIPkUvVLt31z58zOs6hE+rfXLjPGOWMZEBg2+/PGVUVlGUrDR6VhGQC+9E011EQciDTd5iMRRcj/G/aVKKp6JJ88QlVVNo9AzZwp5o5ohQ/vt6GjpjuPxlRrKAXjMpNIJBKJ/+QH/4CyQDf0eNgAAAAASUVORK5CYII=","x":48.0,"y":47.5,"radio":32.7}},{"nombre":"Persian","numero":53,"tipos":["normal","dark"],"generacion":1,"habilidades":["limber","technician","unnerve","fur coat","rattled"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBBzWhCDUgCUeyCkEAC0gym9pEretGre3t72UkH/vZz/5oP///+iDxV/AAAAAXRSTlMAQObYZgAAAl5JREFUWMPtlrGKFEEQhquZF+hiN2ihzXyAOyYZYZOFAV/BwEQuMTC5aOOm4fyDeQEfQBDU0AdYFqGRPxVUuHcxmN3bcW/2pjY4DNyK++v666+u7hY5xznO8Y/DqT9xvepJgGp7Wgqdt0t/gnSnbXvtbVL0QkQu5+3KCLSaL6RO8xera5v2dhk2dVG8Wy1tdj5rlWQkVjaT3Hy1JEkWeLmyMLrqvn8mSaSKtrL55Sv5OiIvbL12/PSBm/cBi7WxyfHbKz7/1dysbZ2uZUZuftwiXRoF1U8WLL9vAczq2lIznr4kE3BTv6XJJg0fSRLg2jgSLvZtOJyHqh6VWNVxHciCq4Oiq4YsI0QssSyYAW7qw/VkuRiZoATVn4BGDomGJMk0IiooALxBUu73qzomVbDc980lH4AZkGVQ9oLJi4RuJIXz4lQBYKCo6ooXcRo4fsAc8DdRMYnIjKkr/jjQlTvjG3oRiSyRDwAkWffdXhQv4kg+BHS9kUVVKiQxA2TRpgc65jheQ9gp2hHwIiJxrUdcOgBY+mMbjrR6C3QDIu3OcRqfkNAAKANgPfHKhAZAN0hRJkbvXoYpwOV9hgVJlmQAABaS2QSgAYAukjABEnIGgMCis/5KmAJwCQAhKVJnARwSAKgPQOwfCxPgJQCBBQYA4Q7oUQuQRBx2uR4L2GmackkCUr/KASmcCjiDpiHgJTwmEE4EXEASCfaiA4xALFuggRc3bauS272btC18auK0HwKnXgw1u5y6/VVh6JvLCU3erXI5T7qqmtEMgEmTRBRN2uOmP8eJv/VznOM/jT8vNaS9Z3D9TQAAAABJRU5ErkJggg==","x":56.5,"y":49.0,"radio":42.5}},{"nombre":"Farfetch'd","numero":83,"tipos":["normal","flying"],"generacion":1,"habilidades":["keen eye","inner focus","defiant"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAnCAQEBBB3kFaOQCDaiC0lFK9cxjFzYPN/4vV1dXevXPm5qT2tEH/3mr///8TFal+AAAAAXRSTlMAQObYZgAAAopJREFUWMPtlr+LE0EUxyfLhmvvh4Va7U127wcowaSyC2F3EyQoLJnliqvC7TSxOg62MuByyb0ijcEmrYXF/QE2pjxlwamCkCr3H2xKCxt9k3hq42QClvuFTfU+vDffefNeCMmVK1euXFLF2oZAeCZ/DaoPcJlif8fSCzdrPsdQqgUw/PyOH1nE2NEBigJr8aODM7OmB5xKwOQHHS/QBdAfg/ttFpD93T1NgBzwiFmkVKmuB1riBg/icd7WBJric420eeRHASk8WQJtpammGFjFThjImoxqdRvT8ZrK1Ho6sMzIts+cJbArL91SATcAwTOf+v57tGmvWsEEEwVgik9HELxwOrz+HYFStWKGXaEChsKDqOy4UXkJPK14XKgAdLUP/bK98KgECuMRfyl9/rccASeD4PliWv+GgDEedYVIVK3XPgGAxiKbf2V41e6DkRCpsqK0DhDPUS7aaofHb0SaqBsj9a4wfGrHDgvC7vH4CCx1Ywi4nM9pI75gLOST0vgoUb9NEAAujeOL1gfGJ+L1+L6t7j0bpCh9JDgXKSTje0w9cIoexl8OhRBfsDpI3rI1QAujoC+WShH1pLtKAKPg9A649KN1gNH8A0Di46sI1rw4A4/d+gU4nHPmrJ2y1P4bqDONsXwHJCHGM41paa7O3AbqhlFdZxYPVya5DsYHOtO7uawIBgF1mdZmwZaSFwh9h7l6G6IJq54y6PW2FmDIlurjeQvX7/R20CGldgOrKfzQArbOY1xA+JGyFhC/mv0GPmoAW/PbLD5fAQ91AKOX9WaUHCJEClTHVnq4oGQri2eaWxpzTAnpLbLbqTZgYYLeYpZpp5B/Mx5nlG4ArOraTBbJlStXrv+gnxoDFqEywCiaAAAAAElFTkSuQmCC","x":46.5,"y":50.0,"radio":25.3}}],"pesoMax":170.0,"pesoMin":1.0,"colorOrigen":"#2e7d32","colorIntermedio":"#1565c0","colorDestino":"#c62828","colorAlgoritmo":{"Dijkstra":"#257de0","BFS":"#f47230","DFS":"#00b894"},"coloresAfinidad":["#a50026","#a90426","#af0926","#b30d26","#b91326","#bd1726","#c21c27","#c62027","#cc2627","#d22b27","#d62f27","#da362a","#dc3b2c","#e0422f","#e24731","#e54e35","#e75337","#eb5a3a","#ee613e","#f16640","#f46d43","#f57245","#f67a49","#f67f4b","#f8864f","#f98e52","#f99355","#fa9b58","#fba05b","#fca85e","#fdad60","#fdb365","#fdb768","#fdbd6d","#fdc372","#fdc776","#fecc7b","#fed07e","#fed683","#feda86","#fee08b","#fee28f","#fee695","#feea9b","#feec9f","#fff0a6","#fff2aa","#fff6b0","#fff8b4","#fffcba","#feffbe","#fbfdba","#f7fcb4","#f4fab0","#eff8aa","#ecf7a6","#e8f59f","#e5f49b","#e0f295","#dcf08f","#d9ef8b","#d3ec87","#cfeb85","#c9e881","#c5e67e","#bfe47a","#bbe278","#b5df74","#afdd70","#abdb6d","#a5d86a","#a0d669","#98d368","#93d168","#8ccd67","#84ca66","#7fc866","#78c565","#73c264","#6bbf64","#66bd63","#5db961","#57b65f","#4eb15d","#45ad5b","#3faa59","#36a657","#30a356","#279f53","#219c52","#199750","#17934e","#148e4b","#118848","#0f8446","#0c7f43","#0a7b41","#07753e","#05713c","#026c39","#006837"],"diametro":104,"zoomSprite":0.85,"radioUtil":47.0,"maxNodos":6,"nodosInicio":3,"nodosFinal":2};
+
+const $ = id => document.getElementById(id);
+const lienzo = $("lienzo");
+const SVG = "http://www.w3.org/2000/svg";
+const R = D.diametro / 2;   // radio de los círculos
+const PASO = 190;           // distancia entre Pokémon vecinos
+const COLOR_TIPO = {
+  normal: "#9fa19f", fire: "#f0743a", water: "#4a90e2", electric: "#f2c21a", grass: "#56b04a",
+  ice: "#5cc7d0", fighting: "#d0523b", poison: "#a05cc0", ground: "#c9935a", flying: "#8aa7e8",
+  psychic: "#ef6a93", bug: "#9bb52a", rock: "#b5a267", ghost: "#6f5a9e", dragon: "#5b63d6",
+  dark: "#5d5466", steel: "#7d9aae", fairy: "#ee8fd0"};
+const formato = n => n.toLocaleString("es-ES", {maximumFractionDigits: 4});
+
+let verCompleto = false;    // caminos largos: abreviados o enteros
+let nodos = [], aristas = [];   // lo que está dibujado ahora
+let vista = {x: 0, y: 0, w: 1, h: 1};  // parte del dibujo que se ve (viewBox del SVG)
+
+// ------------------------------------------------------------------ utilidades
+
+// Crea un elemento SVG con sus atributos y lo añade a 'padre'
+function crear(tipo, atributos, padre, texto) {
+  const e = document.createElementNS(SVG, tipo);
+  for (const a in atributos) e.setAttribute(a, atributos[a]);
+  if (texto !== undefined) e.textContent = texto;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+const afinidad = peso => 100 * (D.pesoMax - peso) / (D.pesoMax - D.pesoMin);
+const caminoDe = algoritmo => D.caminos[`${algoritmo}|${$("criterio").value}|${$("pesos").value}`];
+// Mezcla dos colores "#rrggbb": parte = 1 da el primero y 0 el segundo
+function mezclar(a, b, parte) {
+  const canal = (c, i) => parseInt(c.slice(i, i + 2), 16);
+  return "#" + [1, 3, 5].map(i =>
+    Math.round(canal(a, i) * parte + canal(b, i) * (1 - parte)).toString(16).padStart(2, "0")).join("");
+}
+const colorTipo = t => COLOR_TIPO[t] || "#9fa19f";
+const mayuscula = t => t[0].toUpperCase() + t.slice(1);
+// Etiquetas de color con los tipos: fondo suave y letra oscura del mismo tono
+function etiquetasTipo(tipos) {
+  const grupo = document.createElement("span");
+  grupo.className = "tipos";
+  for (const t of tipos) {
+    const e = document.createElement("span");
+    e.className = "tipo";
+    e.textContent = mayuscula(t);
+    e.style.background = mezclar(colorTipo(t), "#ffffff", 0.35);
+    e.style.color = mezclar(colorTipo(t), "#10182a", 0.3);
+    grupo.append(e);
+  }
+  return grupo;
+}
+const comunes = (a, b) => a.filter(x => b.includes(x));
+
+// ------------------------------------------------------------------ qué se dibuja
+
+// Pasa el camino elegido a nodos con posición y aristas. Si es largo y no se ha pedido
+// completo, deja los primeros y los últimos con una caja "··· N Pokémon más ···" en medio.
+function prepararCamino() {
+  const camino = caminoDe($("algoritmo").value);
+  const n = camino.nodos.length;
+  const largo = n > D.maxNodos;
+  const abreviar = largo && !verCompleto;
+  $("completo").hidden = !largo;
+  $("completo").textContent = verCompleto ? "Ver abreviado" : `Ver los ${n} Pokémon`;
+
+  nodos = []; aristas = [];
+  camino.nodos.forEach((p, i) => {
+    if (abreviar && i >= D.nodosInicio && i < n - D.nodosFinal) {
+      if (i === D.nodosInicio) nodos.push({ocultos: n - D.nodosInicio - D.nodosFinal});
+      return;
+    }
+    const rol = n === 1 ? "origen = destino" : i === 0 ? "origen" : i === n - 1 ? "destino" : "";
+    nodos.push({pokemon: D.pokemon[p], rol, indice: i,
+      color: i === 0 ? D.colorOrigen : i === n - 1 ? D.colorDestino : D.colorIntermedio});
+  });
+  for (let k = 0; k + 1 < nodos.length; k++) {
+    const a = nodos[k], b = nodos[k + 1];
+    aristas.push({a, b, peso: a.ocultos || b.ocultos ? null : camino.pesos[a.indice]});
+  }
+
+  // En fila si son pocos; en zigzag (una fila a la derecha, la siguiente a la izquierda) si no
+  const columnas = nodos.length <= D.maxNodos ? nodos.length : Math.ceil(Math.sqrt(nodos.length * 2));
+  nodos.forEach((nodo, k) => {
+    const fila = Math.floor(k / columnas), c = k % columnas;
+    nodo.x = (fila % 2 ? columnas - 1 - c : c) * PASO;
+    nodo.y = fila * PASO;
+  });
+}
+
+// ------------------------------------------------------------------ dibujo
+
+function dibujar() {
+  ocultarFicha();
+  lienzo.replaceChildren();
+  prepararCamino();
+  if (!nodos.length) {
+    crear("text", {x: 0, y: 0}, lienzo, "No existe camino entre estos Pokémon con este criterio");
+    ponerVista(-400, -150, 800, 300);
+    return;
+  }
+  degradados = crear("defs", {}, lienzo);
+  for (const arista of aristas) dibujarArista(arista);
+  for (const nodo of nodos) dibujarNodo(nodo);
+  aristas.forEach(colocarArista);
+  centrar();
+}
+
+// Fondo suave del círculo: el color del tipo o, si tiene dos, un degradado entre ambos.
+// Cada combinación de tipos se crea una sola vez.
+let degradados;
+function fondoTipo(tipos) {
+  const id = "tipo-" + tipos.join("-");
+  if (!degradados.querySelector("#" + id)) {
+    const g = crear("linearGradient", {id, x1: 0, y1: 0, x2: 1, y2: 1}, degradados);
+    const [a, b] = [tipos[0], tipos[tipos.length - 1]].map(t => mezclar(colorTipo(t), "#ffffff", 0.38));
+    crear("stop", {offset: "35%", "stop-color": a}, g);
+    crear("stop", {offset: "65%", "stop-color": b}, g);
+  }
+  return `url(#${id})`;
+}
+
+function dibujarArista(arista) {
+  const g = crear("g", {}, lienzo);
+  arista.lineas = [];
+  if (arista.peso === null) {  // tramo abreviado
+    arista.lineas.push(crear("line", {stroke: "#8c8c8c", "stroke-width": 4, "stroke-dasharray": "12 8"}, g));
+    return;
+  }
+  const valor = afinidad(arista.peso);
+  const color = D.coloresAfinidad[Math.round(valor)];
+  // Línea gris debajo a modo de borde (los amarillos apenas se ven sobre blanco) y otra
+  // transparente y ancha encima, para que sea fácil acertar con el ratón
+  arista.lineas.push(crear("line", {stroke: "#595959", "stroke-width": 11}, g));
+  arista.lineas.push(crear("line", {stroke: color, "stroke-width": 8}, g));
+  arista.lineas.push(crear("line", {stroke: "transparent", "stroke-width": 34}, g));
+  arista.etiqueta = crear("g", {}, g);
+  crear("rect", {x: -41, y: -21, width: 82, height: 42, rx: 10, fill: "#fff", stroke: "#b9c4d6"}, arista.etiqueta);
+  crear("text", {y: -4, "font-weight": "bold"}, arista.etiqueta, `${Math.round(valor)} %`);
+  crear("text", {y: 14, style: "font-size:12px"}, arista.etiqueta, `peso ${formato(arista.peso)}`);
+  conFicha(g, () => fichaArista(arista));
+}
+
+function dibujarNodo(nodo) {
+  if (nodo.ocultos) {
+    const g = nodo.elemento = crear("g", {class: "abreviado", tabindex: 0, role: "button"}, lienzo);
+    crear("rect", {x: -72, y: -27, width: 144, height: 54, rx: 27, fill: "#fff", stroke: "#8793a6", "stroke-width": 2}, g);
+    crear("text", {y: -3}, g, `··· ${nodo.ocultos} más ···`);
+    crear("text", {y: 15, style: "font-size:12px"}, g, "clic para verlos");
+    g.addEventListener("keydown", e => { if (e.key === "Enter") alternarCompleto(); });
+  } else {
+    const p = nodo.pokemon, s = p.sprite;
+    const g = nodo.elemento = crear("g", {class: "nodo", tabindex: 0, role: "img", "aria-label": p.nombre}, lienzo);
+    crear("circle", {cy: 6, r: R + 3, fill: "#1c2433", opacity: 0.13}, g);  // sombra
+    crear("circle", {class: "aro-nodo", r: R, fill: s ? fondoTipo(p.tipos) : nodo.color, stroke: nodo.color}, g);
+    if (s) {  // centrado por su parte visible y reducido solo si no cabe en el círculo
+      const z = Math.min(D.zoomSprite, D.radioUtil / s.radio);
+      crear("image", {href: "data:image/png;base64," + s.png, x: -s.x * z, y: -s.y * z,
+                      width: 96 * z, height: 96 * z}, g);
+    }
+    crear("text", {y: R + 24, style: `fill:${nodo.color}`}, g, p.nombre);
+    if (nodo.rol) crear("text", {y: R + 41, style: `fill:${nodo.color}`}, g, `(${nodo.rol})`);
+    conFicha(g, () => fichaPokemon(nodo));
+  }
+  nodo.elemento.addEventListener("pointerdown", e => empezarArrastre(e, nodo));
+  colocarNodo(nodo);
+}
+
+const colocarNodo = n => n.elemento.setAttribute("transform", `translate(${n.x},${n.y})`);
+
+function colocarArista({a, b, lineas, etiqueta}) {
+  for (const l of lineas) {
+    l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
+    l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+  }
+  if (!etiqueta) return;
+  // Etiqueta a un lado de la línea, para no tapar su color: encima si es horizontal, a la
+  // derecha si es vertical
+  const dx = b.x - a.x, dy = b.y - a.y, largo = Math.hypot(dx, dy) || 1;
+  let nx = dy / largo, ny = -dx / largo;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx < 0)) { nx = -nx; ny = -ny; }
+  const separacion = 30 + 20 * Math.abs(nx);
+  etiqueta.setAttribute("transform",
+    `translate(${(a.x + b.x) / 2 + nx * separacion},${(a.y + b.y) / 2 + ny * separacion})`);
+}
+
+// Tabla con los tres algoritmos para el criterio y los pesos elegidos
+function actualizarTabla() {
+  const filas = ["Dijkstra", "BFS", "DFS"].map(algoritmo => {
+    const c = caminoDe(algoritmo), saltos = c.pesos.length;
+    const media = saltos ? c.pesos.reduce((s, p) => s + afinidad(p), 0) / saltos : null;
+    const tr = document.createElement("tr");
+    const valores = c.nodos.length
+      ? [algoritmo, formato(c.coste), formato(saltos), media === null ? "—" : `${Math.round(media)} %`,
+         formato(c.visitados), formato(c.tiempo)]
+      : [algoritmo, "sin camino", "—", "—", formato(c.visitados), formato(c.tiempo)];
+    for (const v of valores) tr.insertCell().textContent = v;
+    tr.style.setProperty("--algoritmo", D.colorAlgoritmo[algoritmo]);
+    tr.style.setProperty("--suave", mezclar(D.colorAlgoritmo[algoritmo], "#ffffff", 0.18));
+    tr.classList.toggle("elegido", algoritmo === $("algoritmo").value);
+    tr.onclick = () => { $("algoritmo").value = algoritmo; cambiarCamino(); };
+    return tr;
+  });
+  $("comparacion").replaceChildren(...filas);
+}
+
+// ------------------------------------------------------------------ ficha de datos
+
+// 'lineas' puede llevar textos o elementos ya creados (las etiquetas de tipo)
+function ponerFicha(titulo, color, lineas) {
+  const t = document.createElement("strong");
+  t.textContent = titulo;
+  $("ficha").style.borderTopColor = color;
+  $("ficha").replaceChildren(t, ...lineas.map(linea => {
+    const div = document.createElement("div");
+    div.append(linea);
+    return div;
+  }));
+}
+function fichaPokemon({pokemon: p, rol, indice}) {
+  ponerFicha(`${p.nombre} · nº ${p.numero}`, colorTipo(p.tipos[0]), [
+    etiquetasTipo(p.tipos), `Generación: ${p.generacion}`,
+    `Habilidades: ${p.habilidades.map(mayuscula).join(", ")}`,
+    `Posición en el camino: ${indice + 1}${rol ? ` (${rol})` : ""}`]);
+}
+function fichaArista({a, b, peso}) {
+  const p = a.pokemon, q = b.pokemon;
+  const tipos = comunes(p.tipos, q.tipos), habilidades = comunes(p.habilidades, q.habilidades);
+  ponerFicha(`${p.nombre} – ${q.nombre}`, D.coloresAfinidad[Math.round(afinidad(peso))], [
+    `Afinidad: ${Math.round(afinidad(peso))} %  (peso ${formato(peso)})`,
+    `Tipos en común: ${tipos.map(mayuscula).join(", ") || "ninguno"}`,
+    `Habilidades en común: ${habilidades.map(mayuscula).join(", ") || "ninguna"}`,
+    p.generacion === q.generacion ? `Misma generación (${p.generacion})`
+                                  : `Distinta generación (${p.generacion} y ${q.generacion})`]);
+}
+function ocultarFicha() { $("ficha").hidden = true; }
+function moverFicha(x, y) {
+  const f = $("ficha");
+  f.hidden = false;
+  f.style.left = Math.max(4, Math.min(x + 16, innerWidth - f.offsetWidth - 8)) + "px";
+  f.style.top = Math.max(4, Math.min(y + 16, innerHeight - f.offsetHeight - 8)) + "px";
+}
+function conFicha(elemento, rellenar) {
+  elemento.addEventListener("pointerenter", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointermove", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointerleave", ocultarFicha);
+  elemento.addEventListener("focus", () => {  // también con el tabulador
+    if (!elemento.matches(":focus-visible")) return;
+    const r = elemento.getBoundingClientRect();
+    rellenar(); moverFicha(r.right - 16, r.top);
+  });
+  elemento.addEventListener("blur", ocultarFicha);
+}
+
+// ------------------------------------------------------------------ zoom y arrastre
+
+function ponerVista(x, y, w, h) {
+  vista = {x, y, w, h};
+  lienzo.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+}
+// Encaja todo el camino; con pocos Pokémon no amplía de más
+function centrar() {
+  const xs = nodos.map(n => n.x), ys = nodos.map(n => n.y);
+  const x1 = Math.min(...xs) - 85, x2 = Math.max(...xs) + 85;
+  const y1 = Math.min(...ys) - 85, y2 = Math.max(...ys) + 110;
+  const w = Math.max(x2 - x1, 800), h = Math.max(y2 - y1, 230);
+  ponerVista((x1 + x2 - w) / 2, (y1 + y2 - h) / 2, w, h);
+}
+// Posición del ratón en coordenadas del dibujo
+function enDibujo(e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(lienzo.getScreenCTM().inverse());
+  return {x: p.x, y: p.y};
+}
+
+let arrastre = null;  // {nodo o null si es el fondo, punto inicial, si se ha movido}
+function empezarArrastre(e, nodo) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const p = enDibujo(e);
+  arrastre = {nodo, p, dx: nodo ? nodo.x - p.x : 0, dy: nodo ? nodo.y - p.y : 0,
+              cx: e.clientX, cy: e.clientY, movido: false};
+  lienzo.classList.add("moviendo");
+  ocultarFicha();
+}
+lienzo.addEventListener("pointerdown", e => empezarArrastre(e, null));
+addEventListener("pointermove", e => {
+  if (!arrastre) return;
+  // Menos de 4 píxeles cuenta como clic, no como arrastre
+  if (!arrastre.movido && Math.hypot(e.clientX - arrastre.cx, e.clientY - arrastre.cy) < 4) return;
+  arrastre.movido = true;
+  const p = enDibujo(e), nodo = arrastre.nodo;
+  if (nodo) {
+    nodo.x = p.x + arrastre.dx; nodo.y = p.y + arrastre.dy;
+    colocarNodo(nodo);
+    aristas.filter(a => a.a === nodo || a.b === nodo).forEach(colocarArista);
+  } else {
+    ponerVista(vista.x + arrastre.p.x - p.x, vista.y + arrastre.p.y - p.y, vista.w, vista.h);
+  }
+});
+function soltar(e) {
+  const a = arrastre;
+  arrastre = null;
+  lienzo.classList.remove("moviendo");
+  if (e.type === "pointerup" && a && !a.movido && a.nodo && a.nodo.ocultos) alternarCompleto();
+}
+addEventListener("pointerup", soltar);
+addEventListener("pointercancel", soltar);
+
+lienzo.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 1.15 : 1 / 1.15, w = vista.w * factor;
+  if (w < 200 || w > 30000) return;
+  const p = enDibujo(e);  // el punto bajo el ratón no se mueve
+  ponerVista(p.x - (p.x - vista.x) * factor, p.y - (p.y - vista.y) * factor, w, vista.h * factor);
+}, {passive: false});
+
+// ------------------------------------------------------------------ controles
+
+function cambiarCamino() { verCompleto = false; actualizarTabla(); dibujar(); }
+function alternarCompleto() { verCompleto = !verCompleto; dibujar(); }
+for (const id of ["algoritmo", "criterio", "pesos"]) $(id).addEventListener("change", cambiarCamino);
+$("completo").onclick = alternarCompleto;
+$("recolocar").onclick = dibujar;
+
+// Cabecera: origen y destino con su sprite y sus tipos, y un degradado entre sus colores,
+// oscurecidos para que el texto blanco se lea bien. Pasa por azul porque la mezcla directa
+// de dos tipos suele dar marrón.
+const [origen, destino] = [D.pokemon[D.origen], D.pokemon[D.destino]];
+document.title = `${origen.nombre} → ${destino.nombre}`;
+function presentar(p) {
+  const texto = document.createElement("span");
+  texto.append(p.nombre, etiquetasTipo(p.tipos));
+  if (!p.sprite) return [texto];
+  const imagen = new Image();
+  imagen.className = "retrato";
+  imagen.alt = "";
+  imagen.src = "data:image/png;base64," + p.sprite.png;
+  return [imagen, texto];
+}
+const flecha = document.createElement("span");
+flecha.className = "flecha";
+flecha.textContent = "→";
+$("titulo").append(...presentar(origen), flecha, ...presentar(destino));
+document.querySelector("header").style.background = `linear-gradient(100deg, ${
+  mezclar(colorTipo(origen.tipos[0]), "#4a1208", 0.55)}, #24407c 45%, ${mezclar(colorTipo(destino.tipos[0]), "#24407c", 0.75)})`;
+for (const rol of ["Origen", "Intermedio", "Destino"]) $("aro" + rol).style.borderColor = D["color" + rol];
+for (const [aro, color] of [["aroOrigen", D.colorOrigen], ["aroIntermedio", D.colorIntermedio], ["aroDestino", D.colorDestino]])
+  $(aro).nextElementSibling.style.color = color;
+$("escala").style.background = `linear-gradient(to right, ${D.coloresAfinidad.filter((_, i) => i % 10 === 0).join(",")})`;
+cambiarCamino();
+</script>
+</body>
+</html>

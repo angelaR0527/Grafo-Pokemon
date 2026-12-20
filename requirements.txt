@@ -1,0 +1,8 @@
+# Librerías de Python del proyecto (Fase A: preprocesado; Fase C: visualización y análisis).
+# Versiones exactas con las que se generaron los resultados.
+# Necesita Python >= 3.12 (lo exigen numpy y networkx); probado con Python 3.14.
+# Instalación: pip install -r requirements.txt
+pandas==3.1.2
+numpy==2.5.5
+matplotlib==3.11.2
+networkx==3.7

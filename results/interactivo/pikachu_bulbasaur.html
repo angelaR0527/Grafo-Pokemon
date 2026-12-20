@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafo de Pokémon</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; min-height: 760px; display: flex; flex-direction: column;
+         font-family: Ubuntu, "Segoe UI", system-ui, sans-serif; color: #1c2433;
+         background: #eaeff7; color-scheme: light; }
+
+  /* Cabecera: el degradado va del color del tipo del origen al del destino (ver JavaScript) */
+  header { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center;
+           justify-content: space-between; padding: 14px 24px 18px; color: #fff; }
+  h1 { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+       font-size: 30px; line-height: 1.1; }
+  .retrato { width: 84px; height: 84px; border-radius: 50%; background: #ffffffe6;
+             box-shadow: 0 3px 10px #0004; image-rendering: pixelated; }
+  .flecha { font-size: 34px; margin: 0 6px; opacity: .85; }
+  .tipo { display: inline-block; padding: 3px 10px; margin: 5px 5px 0 0; border-radius: 20px;
+          font-size: 12px; font-weight: bold; line-height: 1.3; }
+  h1 .tipos { display: block; }
+
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; }
+  .controles label { font-size: 13px; font-weight: bold; }
+  select, button { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid #b9c4d6;
+                   border-radius: 10px; background: #fff; color: #1c2433; cursor: pointer; }
+  select { display: block; margin-top: 4px; border-color: transparent; box-shadow: 0 2px 6px #0003; }
+  button { font-weight: bold; box-shadow: 0 1px 3px #0002; }
+  button:hover, select:hover { background: #f0f5ff; }
+  :focus-visible { outline: 3px solid #f2a600; outline-offset: 2px; }
+
+  .leyenda { background: #fff; color: #1c2433; border-radius: 14px; padding: 12px 16px;
+             font-size: 14px; box-shadow: 0 3px 12px #0003; }
+  .leyenda div + div { margin-top: 8px; }
+  .leyenda b { margin-right: 14px; }
+  .aro { display: inline-block; width: 16px; height: 16px; border: 3px solid; border-radius: 50%;
+         background: #fff; vertical-align: -3px; margin-right: 6px; }
+  #escala { display: inline-block; width: 190px; height: 14px; border-radius: 7px;
+            vertical-align: -2px; margin: 0 8px; }
+  .nota { font-size: 12px; color: #4b566b; }
+
+  .tarjeta { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #1c243318; overflow: hidden; }
+  .tabla { margin: 14px 24px 10px; align-self: flex-start; max-width: calc(100% - 48px); overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 7px 20px 7px 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-size: 13px; color: #4b566b; background: #f6f8fc; }
+  th:first-child, td:first-child { text-align: left; }
+  /* --algoritmo: color de cada algoritmo, el mismo que en las gráficas */
+  td:first-child { border-left: 6px solid var(--algoritmo); font-weight: bold; }
+  tbody tr { cursor: pointer; border-top: 1px solid #e6ebf3; }
+  tbody tr:hover { background: #f6f8fc; }
+  tbody tr.elegido { background: var(--suave); font-weight: bold; }
+
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 24px 8px; }
+  #aviso { flex: 1; font-size: 13px; color: #4b566b; }
+
+  #zona { flex: 1; min-height: 300px; margin: 0 24px; background-color: #f9fbff;
+          background-image: radial-gradient(#cfd9ea 1.3px, transparent 1.3px); background-size: 24px 24px; }
+  svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+        user-select: none; }
+  svg.moviendo { cursor: grabbing; }
+  .nodo, .abreviado { cursor: pointer; }
+  .nodo .aro-nodo { stroke-width: 5; }
+  .nodo:hover .aro-nodo, .nodo:focus .aro-nodo { stroke-width: 8; }
+  .nodo:focus { outline: none; }
+  .nodo image { image-rendering: pixelated; pointer-events: none; transition: transform .15s; }
+  .nodo:hover image { transform: scale(1.1); }
+  @media (prefers-reduced-motion: reduce) { .nodo image { transition: none; } }
+  svg text { font-size: 14px; text-anchor: middle; pointer-events: none; fill: #1c2433; }
+  /* Borde claro alrededor del nombre: se lee aunque pase una línea por debajo */
+  .nodo text { font-size: 15px; font-weight: bold; paint-order: stroke; stroke: #f9fbff; stroke-width: 5px; }
+
+  #ficha { position: fixed; max-width: 320px; padding: 12px 16px; font-size: 14px; line-height: 1.5;
+           background: #fff; border-top: 6px solid #4b566b; border-radius: 10px;
+           box-shadow: 0 6px 24px #1c243350; pointer-events: none; z-index: 5; }
+  #ficha strong { font-size: 17px; }
+  footer { padding: 8px 24px 12px; font-size: 12px; color: #4b566b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="titulo"></h1>
+    <div class="controles">
+      <label>Algoritmo
+        <select id="algoritmo">
+          <option value="Dijkstra">Dijkstra (menor coste)</option>
+          <option value="BFS">BFS (menos saltos)</option>
+          <option value="DFS">DFS (en profundidad)</option>
+        </select></label>
+      <label>Criterio de conexión
+        <select id="criterio">
+          <option value="base">Base (tipo, habilidad o generación)</option>
+          <option value="sin_generacion">Sin generación (tipo o habilidad)</option>
+          <option value="solo_tipos">Solo tipos</option>
+        </select></label>
+      <label>Pesos
+        <select id="pesos">
+          <option value="base">Base</option>
+          <option value="habilidades_dominantes">Habilidades dominantes</option>
+        </select></label>
+    </div>
+  </div>
+  <div class="leyenda">
+    <div><span class="aro" id="aroOrigen"></span><b>Origen</b><span class="aro" id="aroIntermedio"></span><b>Intermedio</b><span class="aro" id="aroDestino"></span><b>Destino</b></div>
+    <div><b style="margin-right:6px">Afinidad</b>0 %<span id="escala"></span>100 %</div>
+    <div class="nota">Rojo = poco parecidos · verde = muy parecidos<br>afinidad = 100·(170 − peso) / 169</div>
+  </div>
+</header>
+
+<div class="tarjeta tabla">
+<table>
+  <thead><tr><th>Algoritmo</th><th>Coste</th><th>Saltos</th><th>Afinidad media</th><th>Nodos visitados</th><th>Tiempo (ms)</th></tr></thead>
+  <tbody id="comparacion"></tbody>
+</table>
+</div>
+
+<div class="barra">
+  <div id="aviso">Arrastra los Pokémon o el fondo · rueda = zoom · pasa el ratón por un Pokémon o una línea para ver sus datos</div>
+  <button id="completo"></button>
+  <button id="recolocar">Recolocar</button>
+</div>
+<div id="zona" class="tarjeta">
+  <svg id="lienzo" role="group" aria-label="Camino encontrado"></svg>
+</div>
+<footer>Tiempo: media de 100 repeticiones, solo vale el orden de magnitud. Sprites: PokeAPI, © Nintendo / Game Freak.</footer>
+<div id="ficha" hidden></div>
+
+<script>
+"use strict";
+// Datos de la consulta: los escribe src_python/interactivo.py
+const D = {"origen":0,"destino":1,"caminos":{"Dijkstra|base|base":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":121,"tiempo":0.027968},"BFS|base|base":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":2,"tiempo":0.000427},"DFS|base|base":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":2,"tiempo":0.000116},"Dijkstra|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":141,"tiempo":0.031584},"BFS|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":2,"tiempo":0.000415},"DFS|base|habilidades_dominantes":{"nodos":[0,1],"pesos":[160.0],"coste":160.0,"visitados":2,"tiempo":0.000117},"Dijkstra|sin_generacion|base":{"nodos":[0,2,3,1],"pesos":[95.0,135.0,110.0],"coste":340.0,"visitados":785,"tiempo":0.138063},"BFS|sin_generacion|base":{"nodos":[0,4,5,1],"pesos":[100.0,150.0,130.0],"coste":380.0,"visitados":768,"tiempo":0.09015},"DFS|sin_generacion|base":{"nodos":[0,6,4,7,8,9,10,1],"pesos":[70.0,100.0,130.0,145.0,40.0,160.0,160.0],"coste":805.0,"visitados":8,"tiempo":0.000204},"Dijkstra|sin_generacion|habilidades_dominantes":{"nodos":[0,2,3,1],"pesos":[70.0,110.0,110.0],"coste":290.0,"visitados":785,"tiempo":0.14506},"BFS|sin_generacion|habilidades_dominantes":{"nodos":[0,4,5,1],"pesos":[100.0,150.0,130.0],"coste":380.0,"visitados":768,"tiempo":0.091386},"DFS|sin_generacion|habilidades_dominantes":{"nodos":[0,6,4,7,8,9,10,1],"pesos":[20.0,100.0,80.0,120.0,1.0,160.0,160.0],"coste":641.0,"visitados":8,"tiempo":0.00018},"Dijkstra|solo_tipos|base":{"nodos":[0,11,12,1],"pesos":[85.0,150.0,115.0],"coste":350.0,"visitados":762,"tiempo":0.12132},"BFS|solo_tipos|base":{"nodos":[0,4,5,1],"pesos":[100.0,150.0,130.0],"coste":380.0,"visitados":704,"tiempo":0.073892},"DFS|solo_tipos|base":{"nodos":[0,6,4,13,14,15,16,17,11,18,19,20,21,8,9,10,1],"pesos":[70.0,100.0,55.0,100.0,55.0,85.0,100.0,100.0,140.0,70.0,70.0,100.0,125.0,40.0,160.0,160.0],"coste":1530.0,"visitados":17,"tiempo":0.000277},"Dijkstra|solo_tipos|habilidades_dominantes":{"nodos":[0,11,12,1],"pesos":[60.0,150.0,90.0],"coste":300.0,"visitados":727,"tiempo":0.125708},"BFS|solo_tipos|habilidades_dominantes":{"nodos":[0,4,5,1],"pesos":[100.0,150.0,130.0],"coste":380.0,"visitados":704,"tiempo":0.074196},"DFS|solo_tipos|habilidades_dominantes":{"nodos":[0,6,4,13,14,15,16,17,11,18,19,20,21,8,9,10,1],"pesos":[20.0,100.0,1.0,100.0,1.0,60.0,100.0,100.0,140.0,20.0,20.0,100.0,100.0,1.0,160.0,160.0],"coste":1183.0,"visitados":17,"tiempo":0.00028}},"pokemon":[{"nombre":"Pikachu","numero":25,"tipos":["electric"],"generacion":1,"habilidades":["static","lightningrod"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAAAApKSlBQUpiMQhzc4OcUgDFIBjelADmWkH2vSD25lL/9qT////Vai+KAAAAAXRSTlMAQObYZgAAAdlJREFUWMPtlsFqwkAQhjclhB6ztRRReqiHXnoSbz0piLX2JcwliD6A0JsgEuoDlNJTQKzsnkJpSDN9A3PpG3U2ST12J4dCKftjNML/MTObndkwZmRkZPTX5Vb0Wxe/DrQq5nRSHehWBK4PQKtFAWpiU9wctTodygI0SsCZQqfTJgK+P3ZmgAClfltsJ9k+Qf8bKQACQZZlgHptqwC+lhh+ZNleAVz5HRjrAEwGUi4Tr/wX61JaSMzm8wrygo9BD5wjENVKYI3hNDnZbRiqlHJfAHrAuVQmeH9eqooJwB3AABN5egyL+rVF3MrldDtJ5/OwDKADbkSuHJAVgJf7kE1FTmg2lCNKheoOCa7froU2OSo5owLSHeG33s+aJQCuTfKzJhQBsNjRlpEAJHZSrY4tKBNkHeNSqk3XZXUKYEFSApH18D1BfgYAmwZ7CKJhsOsRgHUB7CAMgj5lGM9AIfgJ6wtGA2Ko45UK7lPmUjPGmRThlQr3zCMAM/BxhXz1MLhPAKyiBwCkEH2PkJIlCn+apiKklGDlPQBCYoSQdKBMxUG0o6hx8O9oh53VEAHnqndIj42x/kotpjWYrGgB7Djp5c6R8GgR+Gn5G0cVXwl41bcUIyMjo/+qLw92FGczGN4XAAAAAElFTkSuQmCC","x":50.5,"y":47.0,"radio":28.0}},{"nombre":"Bulbasaur","numero":1,"tipos":["grass","poison"],"generacion":1,"habilidades":["overgrow","chlorophyll"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBAYSkoxc3M5lJRSYili1bRzrDGD7sWk1UGsADG9/3PNzc3uIDn/amL///87EAzGAAAAAXRSTlMAQObYZgAAAZ1JREFUWMPtlL9Lw0AUx9NUce1JwMGlLUfbrdAGcVAkl0fI5iSloxiOrg4hiJuWcP+AlPwLASm4lWzB0dG9/0HAunbwpbjfq6PcZ/5+8n5weZZlMBgMhv/F4b75KaOHj5L4ZppMWuT8Y1Gssge6gPmiSLKYINjtukBRvJ0kK5IQPrXHyGhwWxTZyz1BUGOlUjlQOyHRlwhDpSCUKq2FBWFqX6k5hKmU0Wkt6Hs6xwKgdsIqW8Q0IVQpoJBlSawdojmYKRz6+aMHXrYgCPZnqubh7HJZgtdPiALUwmYnTLTCxTpUoObrfAtCUISrZYAzRMtqCz7040S7pbM8kLjSvHoHANHXCx35C/Da0D8NfiyDO8yPGLjQhY7+dV/nUt512DdgiS4X+tfK/bzGBYEdcWhrhYbjv1aVC54D2BRBQAOnBeaAK7CKR/hHPYagwz0cgiAcyAg3KiQIhyZYrsQoD6I9BPAYh1oQQDlMgYw8K0Ch4bouRWhGtSCjll2WJeXqDYe8ZfUC7IYx0qlsMGbZm83Xfqee+HGDwWAwGP7KD5Vqm0oTWykbAAAAAElFTkSuQmCC","x":45.5,"y":46.5,"radio":19.2}},{"nombre":"Blitzle","numero":522,"tipos":["electric"],"generacion":5,"habilidades":["lightningrod","motor drive","sap sipper"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAAWpwArN4QEBAYICApKSk5OTlSUlJ7e3uLcyCkpKTNzc3/5gD///+eyApVAAAAAXRSTlMAQObYZgAAAfxJREFUWMPt1cGK2zAQBuABsfVL9LTsAwjkjUthoSwCH8pCIYT2kpOLAi2FgLP+lwSdQiEP0ftCwSdDc/AD9AGSIgjMu/Qg9+wRtIeC//N8kscj2URTpkz5a1kn1mfh/wc+JHbueZ22jec1ohIDhIyTgA+eOYjb8OzD+YGDtI2MmdnaB/ZJ4MYyp4DzdRLwfL63zAFCEDz/snbJIQjB2vP7Tfm4FD5TFsifAOBRCta0LAAAS/GwU8FVDXwDUEs3uAJw/TMR3KeAYgDQsnplAbyEHOS2RMwAMowBG+u3EWRj5zy3FigboD3F+rHbmluLj5sSnk/xAoYRoPKyMjN45hORMeZu9Ewpo9UKaBnGfGfUXwRHRB0BPgLwHFBJZrGCP2IAoonPhlG0HGQD/AOYn9Fo4XlqATADjaCJFwDaAGwvF8BVkou9ZeYAHwIaEWBmZsADjZMAFesBOOc+SUDLFwAruJlzvQRsn4fljet/SECcgqvMvu9FO6zqAsD81eHwundOMLmZqwBo9eHrfJYC6HaxMM51EvCuADSpxZxuP0tAowvURGqxp13fSV6TVqiJsoMYVKmgVoAegE4BWgo6KlJA1ndU7DQ9pYBdr+lpT7QT9ExZH1feJIGOKNdEGwlQbyMwmig3ot/QG8qHlY3ku6RMfJykmFQwZcqUf5HfczgwcbMM2fYAAAAASUVORK5CYII=","x":47.5,"y":47.5,"radio":34.5}},{"nombre":"Skiddo","numero":672,"tipos":["grass"],"generacion":6,"habilidades":["sap sipper","grass pelt"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAANlBMVEUAAAAQEBBAODD///8QEBAXTTsmgGI2s4lAODBAQEBNTU1mWUxzc3OZUi6ZhnO0tLT4+Pj/iExDQ8TzAAAABHRSTlMAAAAAs5NmmgAAAi1JREFUeNrtlkFz3CAMRtvygWXjRc7//7P9ZMWjSdNTUA6Z4ZVdsRzeM/UlvxaLxWKxWCx+PgXA7+LfHD7/y5cD5wng3E+asZ/nHsGcQDH5veA7D555gQJC7YnT3RYB/UkBBxDZRUwLgzM3UDBEuORPcbIDgtEH13cExOjD6WKkBsS048G3khgQ841/QWKgdwlxFx+JgSLyBPS6LrW3Ich9yd39140yqIpvCNB96PVObkDdfx0XXK8o6QGlFwr3H6kBqO77ZeBgwEEkauXCVGA/z7ug0Ms5tg2Pf6uVvxICwUF/A+D+jWsqwALgZkfN3yj1gG3bZIBSN/sFaCQNBqftW634csALx3HoB3+9R7Vxn0wECqDx/9NamCO0ocwEWrufX6k3v/MU7AAoM4FSW6t8fI7HX201DzTTTwXQtnop/9V4foCJZp9G/WSALrtBrX6BZo9u/jFq7bUmBKpdwfTk9lfQPYxOMBvwK7jfGzB3aoD6oG4RGDkBMMBlH3CFP64wEyCVVvpve+ijMB0AOugfCHsEBPOBIr1/lsdLSAn0T+pBpIOF7EB/vsUCQFKgu5kIlxUscNunA14QwPVyrwF06ShpAUG5AwD3UmCzZwYUxQqKe0ssoBeSAv4XI5RDVd168FdW4HAVrgiQIzvgw/25AZq+OxD+1+v1Ln2p+xMCr7c39YAygDh9SwnQRBfcGAGeJgd8ACU9AOODMU5TAp+MQQR+OovFYrFYLBZ/AZZCOxOS9OZoAAAAAElFTkSuQmCC","x":48.0,"y":48.0,"radio":31.3}},{"nombre":"Magnemite","numero":81,"tipos":["electric","steel"],"generacion":1,"habilidades":["magnet pull","sturdy","analytic"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBApg6w5MTFSSkpag2KLi4uLtKS0tLS01b3V1dXV9t7uGAD////T5rIGAAAAAXRSTlMAQObYZgAAARxJREFUGBntwTFLQlEUB/B/XIPGd/CRU0PvE/i4D1wcer1DDs0SNiVItIrWoeZH3yAudxQEIXCWxmh1dRHudwnrA3icvb8foiiKouioPD7gIO+fNf5ZaJxteYg/NmtD4akuE+zY6yyBws2QuCTAcHUJjRPqi3wRiipPTBsKp29hO3BNzhPT/YHC7TKEhZtwbor1N/ZrrEIIGz/hquBugv0aq3ARNv65YM4JCr2PEMLGS7PICRodtwxh4WRMBJWOvw/bgZMxlFqvrn/nZVRCx7bEe+9e5nOoWG6JeCfTNIWG5SqXnemshoJZM5GMeiLCV1Awa4I9n89FZAwVgrVFmopIAh3LtpjV3hN0TMYELlOGkskIhyFEURRF0VH6BV0fU7dAnnDQAAAAAElFTkSuQmCC","x":48.5,"y":48.0,"radio":18.3}},{"nombre":"Ferroseed","numero":597,"tipos":["grass","steel"],"generacion":5,"habilidades":["iron barbs"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAAtFoQEBAQQSAgakFBQUFaWlqLi4u0i0G0vb3Nzc3uvUru7u4OiKw4AAAAAXRSTlMAQObYZgAAAWxJREFUWMPtlL9qwlAUxi8JuF/1AWKMBLfmD5aMsVm6lcrVvZCE21FLDhlr38DUyAfupWPtO7T4Vh2k+8kq97f/OOdyvvsJYTAYDIYrwu4qBDedBZutWJEQthyM+IKMRK8IpcNfR8400g7CSCYo0+HYZe+UNdOicfdztoCmDwCPzJNFSb6QE6WxZwqyqBvZR748PPCMGdCkfaBdRBFLSH5qRFOUCGSfJTz/agAoMOKdonf8xAWPN6B3bJUqCrXEbsIT2nT7hmD7OtMH1kplnZ6+kZ6+7iviCLE+v8sETTrAznU4Z9Nn3AF4Seo448TPm35ooNVAGbMibvmtBtqaiHgThE//bFyHJ+RKKaWWRMRKn5WXRERUqXLN+z4l0ZKIiPInXrz96Da/PIJZA/ZwTkSbkCquIOdUrbzMD7m1NPCJVl425rZG4IYl0Vo63AmhiF3XnQT85hOh8DLH7lT41lx0o7MgHGEwGAyG6+EP6X1zwXOSpogAAAAASUVORK5CYII=","x":48.0,"y":48.0,"radio":17.6}},{"nombre":"Raichu","numero":26,"tipos":["electric"],"generacion":1,"habilidades":["static","lightningrod","surge surfer"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAAAA5OUFaKSliYmpzQTGLYhCUQUG9GAi9WjHeezHmvYP2rCn/vQD/3lr/7tVH3hNWAAAAAXRSTlMAQObYZgAAAyhJREFUWMPtljFr20AUx09RbEMnK6YtNQ5pRT5AgojSpKbQ4g8QE2To4OISJGgggZCChggyZMmaqSh0MRmMj0A/QAOhmAxxj5YOzhB6XkoylFh7aUC9O8my21onaevgB8aWeT/d/3/37u4BMI5xjCMiRGUuWb66ljDfyCYCVKOcbABDLwdeSMQANF+RohoklGhFPqCQ7A08H21B9wDRMHQ8Oj/9F0CEL9KRdNy9GvnOzdofHhYRQm0TLBjVrrMSA9iyEI1tTcNOrxYNZGYKDGhpFew4IZKuhx7WJZpez3/UiKIrpRYFpG7Y+2ckCnzPAnUkMCT1zg1qFRGSJHS3Mk+mtzIScAbAy5t3niRUl8ijNlJS2rkYwN9aioUoBMNLNu0MTDxF7f29HPrstLlAYEIpEmC/iBznB8ymlFCAmEivsPohhh/vIQJcQqWih+3Uzd412PCAdcRmycGXsGIYoUC3W2NA6nUDeYGhSao1DNjo9S4ws7HcB9omOg920r9At4txh/7Kw2MPaJDvs9XQacLYB8Q+QKMZehikKMAWT4Do1D3xVYWvBAMw2yzWF9d1PQDWw/dxNQAKJN+99QaYiwDYNO1QwGX525yTIhW43mXACQXqUQB1nTl1fU18gGqqUhOiB/yK8MyAaWoi47p9E7CR5Wq6SFETTwZA0+Qe+tUOmO4A8VMAnJtmdrJUKnEAAa9k+gApEAjflCRp9nmYpq8A3OtYPvCTLQQ9BoTZMGGk0IRXFhoCmlusup5xjAgW8qaVnhpvTQYAHgCKPmCxLeQBJd5kFdB7BhSHim+SC7SPhwAvc4IHCBDuEFG3FIAxgQb6cAKX6QBHMvtP5i54HtqLkFDkAw/kh3SAR9wrVLBtW1k6PDqEsDk/RYgJOaKNyBFCkqQl2LSzwpQsy1LUNU0I8k5xiX4JBI3uNXL2AT2gHthxW5plSAFw396K2cz4K5z3uOj8on9XFVA9XjeG/MQCasXJJ5fIcd0v3LMYrtWFNeOFl6fCOJ1fzlA1qd9nxQEEbUHqN3KxABCsrKjrlUTNqLi6lrDbLZeTda9EXLL2eBzjGMd/EL8BJK7yir0DpJ0AAAAASUVORK5CYII=","x":41.5,"y":46.5,"radio":39.1}},{"nombre":"Geodude","numero":74,"tipos":["rock","ground"],"generacion":1,"habilidades":["rock head","sturdy","sand veil","magnet pull","galvanize"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAHlBMVEUAAAAQEBBBOTFqalKUnJyclIO0tJzF1azN3s3///+CLIGrAAAAAXRSTlMAQObYZgAAAZRJREFUGBntwTFunEAABdC/cAFmE1ZJN2ANTpk1YfYMKQf0t18QH6V1FFBKdzlCctusoxQuwHZrad5DFEVRFL11dY3XS0vcaCzwWulpLiR1e7zSaZFUy8niJYkFkC7yqmf1agHUJbYlfrBAevFDO82ia4F6WSw23c66ALtP79pWwbjmiGSalxZb0lleGXbfHnKa97/2rLNqkKbP2HCaNYwZkp8PPH/4+Lshs6qSpu9Yl87ychluf3yRhq9/GvLovLwmi1WnWYMCklmPhobkXXnupekeq06zH52zif4byapnpUH3WJMu6mmY7cS7sqwlkpVMIy9ZrEilsciZIe8kjdVIsh3yvD1fZLHGDzzkAdgfzxJbXlWGYU8jizVeRpc8w87x0Q3L5jw40rDHqkRSw4CD4z8lXde0jqTFulIaGXZy7Oq6IdmRoW4YsKWURuZs2ZBsyODY0o8ZNhmJgdbxqmOwCXuSGbYdRjIgyXkVLFCO7AKekRgyAGlhjLEAEslneFZBiycqXfACg6eSIkMURVEURSv+ApO/fV0rwDRoAAAAAElFTkSuQmCC","x":49.0,"y":47.0,"radio":27.6}},{"nombre":"Sandshrew","numero":27,"tipos":["ground","ice"],"generacion":1,"habilidades":["sand veil","sand rush","snow cloak","slush rush"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBAQOXspe81zShiDYhCDg4O0gxDNtADNvbTm1cXu3hDu7t7///9Z43RjAAAAAXRSTlMAQObYZgAAAc5JREFUWMPtlTFr20AUxyWQM/sa0+hq+hG65BN0MLWCFMjiKWtJh5BBIXAHmi4Y7oGyCEwapVNH31Yw1cGbmikUL8ngLd+lFzv7Pa3lfvP97r2/3js7igKBQCDQm1nP8wM8GcycNDihCj9WOeJscPqLKtzlQlR4uiqpwgIQrYBCUUNkFrG2V2uykEsAtLoYUlvqsEZhQZKFyrWEsofwzgmWSU3NEH/SEq+fUq2HVKFCcf18oKklkn0X4fKQk3tKHlyEB9Zmkhq7qO3NetkIQRTi4vFm/bcdSRC0bYrLtTvfzBGIIcbdB9cQz+o3IfEJqSxNwye1W45tiNyX5AAU483YothuR2L9QsHbj7m1ejvr3CvE6is376egdeYqTCrwflz2594cT0GN5tlo4hrzCQkwY35+UynAPO068A4jsUfGGMYrC5CCBO8wcnwVlt9rBJGC9keYIr83pl1YEFKBP0KUi7I1y3aBnRu1IKxHLFXrWNROKCkvO86AvwpSg1DACNvHhHJGo4WAlJGe3ASccefmQLo/io7OLTDGYgD1mVTgdrO7OV3RCiQXL7uDY/xNe9Ts7eIv52fUX8sdx5u2n7C3aXr+PbJhFAgEAoH/hH+EhMD5L9XH/wAAAABJRU5ErkJggg==","x":49.5,"y":46.5,"radio":24.2}},{"nombre":"Sandslash","numero":28,"tipos":["ground","ice"],"generacion":1,"habilidades":["sand veil","sand rush","snow cloak","slush rush"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBBKORBSUlJaSgCLYhiLi4uUewCsgzHVrCDe1bT21SD///+5U+L2AAAAAXRSTlMAQObYZgAAAsZJREFUWMPtlr1r21AUxSU7TVc/N4JYyWA/KpCymQyhjoYEbEqqyaYPvHZs8BIohNDJoQJ1FAmEh6eQEtNLFjeB4t4pBDyk+qN6n/JBFz/J0KnoDFl8fzn3vHsMNoxChQoV+jcq1RccdhcB3HqvFNWNEs9rEDnHTlgvOb28BpF73A/rjujmmzfd0O32RVXkBBpmX6x2heBc8EaeAEOra1mW4P0hz2XRH1YdAnr9iFxyOLyIjt3QYsKKQgJYnidlUUgGbiTolTKP1zbc4YSA6usoFFXOMoFgxw0IWAkmoSAHUeFczwSTLziJRIAEUIQuFyID+KGA94gTISzysISuHSYzArmGBwro0H/nvKE/tinYkgxw9WuASIdzHlJoAbGCiDX8TBtRk0RPpdBlsAQto3TWocQ0Lbr6xlr0PKlkp6OAKs/cKQWmm3L3wUD0HH05WFMBjAFT81YaQ/81ZWt0ggEBJDWvHkp7ueZvAu5fncM5q6bzPOMSJ+RwwFrnADVJDj01r0ndXptuI/4CsGH8aS/m3DvjDc38Et5IHxGgCUC3iyUp3tE1j4aWyWAT4JAetyZHKOXpWx0wrSwn9xRgjCmA+JNM2oeH8zYiwNinALQQTmVtRH+PiBjdzHkivH4TG2X2DiDYwmn8XdmcqSA784DBXUyLnQKw5OgROKX5lXlHuPbvK8ZLnACsJ1vSHquV5F48v02+ApZwaoM/S47sMYWWkmnusD9LFIDxRXKXMPim1pe6dpdnV7eUYSr9ZDCzHwFd9crgE+DJk2RGBgB76tLacrcuCCjJ1uXgA83v1jKBcku9iNdkrN5mzDBr+gjqZenzEudPm5vtDIdUGx+fNzFlpgUZXPLFgI198OTjt8YbUaUyDQC8pzJ4m6qOGbFtaDyXp3GV1jGD+Ktr5cRPKsYCMpP128V+AtnrlcUAkxmFChUq9N/pD6/dPpBVN2AqAAAAAElFTkSuQmCC","x":47.5,"y":46.5,"radio":27.8}},{"nombre":"Nidoqueen","numero":31,"tipos":["poison","ground"],"generacion":1,"habilidades":["poison point","rivalry","sheer force"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAQEBAxSkpatM1ii6xzWimc1d69rFrV1dXmzYvu5qT///+cKbiBAAAAAXRSTlMAQObYZgAAA7VJREFUWMPtl7Fv21YQh0mB3vUkGkLQpXyknRSexKO98/GiushS1yAEI5slcHcT4cFjgw4BOnUIDHrvIG7OZED/XO8eqVitSOtpy+ADbALSfffu3rv7PcpxXuzFvkPzpNzLHzOAHy19pYMOAkBsEZb/RUl07ZG/zQLHynF6gMdJCLG0AcJCOlJKiGE80mGyG+idFZJywQQOc/3RooYeFDPOPhzn+fR3C8AJzwoGskMGxhZAVhQTkBkcWQJeUcwLfAwhJ+CjHTC7Fu9DOM1znfV3AxMCjh5+oK7I8whsgDnVjNwWYwGpTUYZPFnf5hg2TDg2QBKIyLgnwmoaQJZlOcD8EhJUNkBQ1vaFKker8blqiMt9AZ8Aq5wO9gWaJb4g2uZ0wMTfvj3gHOT5Re2PSlhpTIRrU2hxeDhX3wCMOCv5rAJ6xQyjDYBEhPokaA2NHCkrIFEbOaWSmz2R2/VjQSYD6rwk3QRolQyS84ftVOY8CvEwJMAMRWJySglCQPXXtlqc/8leYUxAPQ9MRLxG2wb3VtmJAVRM4S5rAjGPohrYmtbeY3SiOKiinF8vmiXe6t+4DrLz/xfde8DAl6ZMJXWZmzWSq7uF3wBbRftP+zK6rap/mMir5cJF80261SSDBkiFP729JwLgtKqW+ldhPt0WkDefaqDv40gvl9Xysgb6jmj1d96YSCgcBu7v7wm4qqo7AhzR2rMBRyL/HuJU3/JQAw2G1s+JmeBQBKSaiSG82gXU+4vZWLMNYcSPnUBE3TclxxuSY3osdsWX3P2nI30zpOeF1hfdQ+rxbFHrgZH6YS2vhyl25jSJexQ9LDbkm9o17RanYwhpHM7o1v35A6y7lfqiG4jPZhDTjZXgnf7W3n6nOHlhWBTAfzH+VGltujvXBLQXgZPZsQFmoPCXqqr0gu5dfYOtgIdYTK45fSojiVBRt1bLOz4NGpFB6107L2J+ZyBA0dSV5F/yOfsYCNX2zkOvC3wCcRwhb+ZRWRr/RYfoRxlkBlDNZo7yqfG/6JBwarjQpK8acRmRrxCHUzOdbbskSCpYUFVmFkDTp1Ry0CYwNTEwwFoja+DG5w87zs0VG4ASXIKghNJIdTafS98rpoJBim9p+lwz4373G4pLQy1JxsjLqJDb5PfMRScGSoawVhXXbIPET8/NZz0F6VoUfDxZyc/9HS8/ydPOu+Lz6kF0A16WZP8BGunptHdfMaPbJnUszVt9RVxFad8WcGn9d4/C2r/W5D/2/N2zZ/wXe7Hv2f4FeblpFxkL+ScAAAAASUVORK5CYII=","x":45.0,"y":47.5,"radio":41.1}},{"nombre":"Zapdos","numero":145,"tipos":["electric","flying"],"generacion":1,"habilidades":["pressure","static"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBBSORBqamp7ahicexCcizHFahjVrAje3t72lBj/1UH////7NQAhAAAAAXRSTlMAQObYZgAAA5FJREFUWMPtlkGL4kgUxyu19D0v0Bg6fdCiwZDsZfe8lwF3ztogLHhqWPqul8DcEqahIF9hL+1F8JaAILyTc1lY+kPte1WJxmibntPA4AOjVv1/9X8vqXoqxDWucY2fOfp8kRclN+PGF1nyNe5fApxNg3A+AIhg0wCQtBLPA7IaDnDaArZnARmXtcgSrqFpMC5OxC7r98YB4iO9wVnA3BNwhYqxFAdgQ/DUtYDMm8CUZgBchXiojHLCsi+CCQPbvsQGMEWaB2B9KZoAfQ02IMZ0h2JMhdrrN6T3WM8GDuxzQhwEOHGVxIymZFHrCQAvtityamYYIOcRwBICZYA4NRO3NDoGZfTYp8wqAwc0j2zYJcMYtwpdNgcefTTpIG4HUBvQjG8sZpgFGX3axttBUFg91voM9gZ7C8rKLw1KV9fqq9jqpgER1qLAkt8m/LHWb60+O9IL4VuLgAspOAuv1udGbwyO9rg2RJETMBmwVxU6N/q2AQMmqaCY4a+3bFXptbkY4Hg7+pVFGah/ZrYUk0vO65uMxAnAFj7C+jZHHVd6nRt91krI5sQWfj5cLnNSVAlpfp0zMBYaC62j4TrMtLGgkdzo9bF+Op2OLZB7Koy+KFrRz9AmbyJXR2eWFiuVUmYGw2i50DpMIT/oNQv6zcNdV6h1ma0Xc6Uz3Qy7W1SLsHNKrYe+Bh02gWq26XGYz1bARfq6FZlSRy1nT0Sv+jRI3e5UjqqBeu2Xhv5sX4PwGGjU/U6ndUJTgq//agMv77R9I6MSwjagx2eBGT+IaJ5WudF+9i9a3Jh7HdGudIzoT5c7nv+uxc2MV/Veq42rvz67jitq5owF6VMQcg9k6knuqpZCzPi04hTMgnR54DXvv9WAqIZbT8EM/S6cXQ0knrfr+sn95U05b654eCLgU+IN512Ac/9vPyLgmSxGvXk3IJy1G83l5+cnqrmXDOeq30XczRn4ewT369dk6BF3sYTf4G4VLeTDaARvBCQ+nbXHC8Af/63mq95CLkef0h0kBCiNeCEr8NZJL1lES3B9Oqbs8Hj6AI5C0bJfVmB7To8A6mCXix4w4NrdkTJQdt0mSmQgauA1zLHzxvYSzlpyL7vb0e/t+GOACOncwS714s6cnJUFXjxqTiVI9UFAZp6e+DhwO7fTvd3TMoO48LpLJsA9ANBdAaVU9c4xyALkB4D9/1dHFo5Q4nuiL65xjWv86PgfTMRKAXaPjqAAAAAASUVORK5CYII=","x":48.5,"y":49.0,"radio":52.7}},{"nombre":"Hoppip","numero":187,"tipos":["grass","flying"],"generacion":2,"habilidades":["chlorophyll","leaf guard","infiltrator"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAAAABBWhBSgzlivVqLCDmc3lq0YnP2nLT/e5T/xQD//wBajVEZAAAAAXRSTlMAQObYZgAAAZlJREFUWMPtlDtuwkAQhse2UNpd8rDcEbBcE4w4gFm5xoVl0oK1fQq04QQxJQUyI06QIyS5XJZHkTTZ2SIpov3q/9M/4x0ZwOFwOP4XQWor5JZGUEs7I5C5nRHIWsqhlaArfluol/DLgsxSm++UTvQSdh2T2k6AROY9K2HyXQiG5rWX/S9GMjUIPu+K8VkYQgC+NN+WfxH8JSTDRJqNWEyPM/UGciSXUpoN3h2IHviZyJNanPj5uq70THGfxfrBx/mpQPZ/LHh+8cToIZumQscX5jzMm2IwupmORSwS2bsz5mG+2Q3S63Es7jNvAZ4xD2ssyvtUZJwxYABd42mssGnKPufUU+pE+6bZFEA2HlELTVvsNzSjgx96pAaxeVGMJrzrMCK2RchoE10o+Iq4glYOb7jj1YwkRLiL8PCKraIVQIi4jY4jqYImeDq7DY8CseEK1+el6UJ1MlraK+iR2lCpY17NiKfBebXCrVKc/ifjEYaKr0pqBVTRtixDtd6RhSfWUbcV9SH0/c3AU8zjzOaPzMHhcDgcf8cns5eFcnQxawwAAAAASUVORK5CYII=","x":52.0,"y":46.5,"radio":30.8}},{"nombre":"Magneton","numero":82,"tipos":["electric","steel"],"generacion":1,"habilidades":["magnet pull","sturdy","analytic"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAQEBApg6w5MTFSSkpSzfZag2KLi4uLtKS0tLS01b3V1dXV9t7uGAD/i0r////ZRhBIAAAAAXRSTlMAQObYZgAAA0JJREFUWMPtls9rE0EUx3fZpfQ4wwYaS0Ea6b3Tt+1WsKFxExdBPYQuXptLKDFQSwNrqQihsA4xIMVCFXopeAghFy/irQdFQxgQ6TkF/4AEBC9iYX0Ta09mdwPezDuEBN4nM+/7fo2ijG1sY/tPDEb0106sWH6ZS2Bn92EMf717SZg7h7GAU3rxNZHdigHc650CEhPFYsFjJAZwt28DkImSaHMaT5u0BwAlv1jv8PUY/irRLA+WGifBW9HwYwA3Z4k6tV16FgQ/6+04R9xMMaJCeTMIgnIcQHdTwIyl1uY3BDo8+k763BqA9ao1OEHEABS4b8Pu1aNBDILvmauRRNaDTOZx+yR4J0Q161WyMYjrV+4IzIPoGGA6XjTBtmhdSGsbmELnSTZG9mrovnN0DNLS/eg4lGRLfHrzowpmxoDuWQTA/eJ6kjdfJ6aqkJ1Xje5phH+zyf0C53v7B8dgVVbVlXBg8hxv/9JPck6nj8H0kAhviueBvD0vINGkKKu3FhqBvhwE5x8SU9xXKU3yKorkroX5O48+B+L9/oEsosma6FBYSIUBjlcTGAP+NycK5uK8QxdS82FFYdcHNdFAYLIl8LSGEQLo7jWot2VvthGo7RxhPKGTIJe/BuVBXXcQePrmB54QOggQYOWLzuFJ1KqF8YT1UC7PEmXsze/2DQRQqybGw/3E0GrNrRGntBl8dzwbAUGn5azh1eEdoRLdu/UgcHCQJasTotOU8WDyhhO6U1nyUVuAZQRER8azgeUxl18dNocBCqgtACMIiN8AhZT7d0Dvd4FJbcFmykRLAt8QMI1hgIYAyeVTzNxmilIS4gHGsGFkMwvu/BAAV4nuzlJLAgU681GqZDiEumQIgMtKc4nmAVM0x2YzxeKGb1gVZVh5MPlBdasCRLFQK8Y5XzdMz47aWbiBtAoMgAKOckxM6AaSWinathxJlCYOGJhnvflw4HRwo4SNN5u6/QInUz8MUNI9jNECpm4joB4aaiTwFY/pYRgS0PZRo5U+CV+LEugS1FUqh0mm/ch9ne5+URxgf35GL+x074uehzjvgAuz+0TPp0YA8G21mJod7Xm1mB8RsF0yGjDyi29sYxvb2P6R/QKFp2TfGIzbKAAAAABJRU5ErkJggg==","x":45.5,"y":46.5,"radio":33.0}},{"nombre":"Voltorb","numero":100,"tipos":["electric"],"generacion":1,"habilidades":["soundproof","static","aftermath"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAIVBMVEUAAAAQEBCDEBC0rL3VMUHe1dXuQTH/UiD/g1r/rJz///+odkUMAAAAAXRSTlMAQObYZgAAAQtJREFUWMPtlDFOBDEMRTNzgokQDR3RLlsvPsFoI6VGqzTUA+mjkL+cYOAIlEgrCp+SggGmdIrt/Go/fTuObIyiKIqiXI7O2qGl3m2A0TbUJwAoYqNPAAAUaVd3WBjbAsQRfwHCiD6d3poierx/zL/GIOpoJUh62q2EKhOWGXZAGVseNQPFD4KZV8IkFOrrDLgAeKFQTjNcDIA/CIRUkIEcOaCKhJCRkW+ZA4onweac2xX38smcMB32gj1sH+7ht8xnVE8SYcNnoHqfMJFI6J+X1VUiEv3W8F8vEszNFwA8HUnWkTHdIzPHozjAmOsYI5E4wJiOFsTHz/7UN5w+e0W0t5c8xoqiKIrSyDd5wX5ELMVZ/QAAAABJRU5ErkJggg==","x":48.0,"y":48.0,"radio":14.7}},{"nombre":"Electrode","numero":101,"tipos":["electric"],"generacion":1,"habilidades":["soundproof","static","aftermath"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJ1BMVEUAAAAQEBBaUlKDEBCknJzFKUHNzd7Vg5TmOTHu7u72pIv/UiD////+8Q/aAAAAAXRSTlMAQObYZgAAAb5JREFUWMPtlr1qwzAUhe08QUyJSyFDyWDwbDr1CTp6EIRmcgoqhiwdMnTMEPBaEww39AHauUupt1ACBT1Uryz5J4uusgYdMGQ4n8+51wLF85ycnJwuUqMZ6tbeP4sAlQXW/hwaVcF5foDcihjlIMRfk1BVYwsghnchhErgmWWAjgDO6QhcUA9UdAQGDACLiAiBbgYJZHQjgC6A7jTi0As/eEV1whHKWPtLvszJIXCEuNRAxHlEDhFBCVWsAzgscwLwOaA71gEIIWDspIClCpBLiisKkAPgs8M2eq9GIMzL5r2w41H7IYxDhOq1WCuK7YG3ZuTcCrjuAYAbDbwYgMlrC0AHPKcm4BHkhgYA52sjsPjsz95DA6yZGfiBU62ZGZjXp8QHI4G67lvt64IAfIaADtnjr+8tAsazxIp6qO0dCcy/FgMgYQSAQxRXyX1rTzJiBARYseFPiRIeIxLATpsV11qJCdUIATafilZHGsBOLNX2X0E3agA2VfZD04gCfOmRxEEcMkY3UhFpiMAxsAlQESwNUMwqQEV0Si3uOH8I2FyKXtD7LS/q4Ew/EhM1uf2fDV9uaew5OTk5XaT+ASsde1plsqY2AAAAAElFTkSuQmCC","x":48.0,"y":48.0,"radio":22.9}},{"nombre":"Electabuzz","numero":125,"tipos":["electric"],"generacion":1,"habilidades":["static","vital spirit"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAKlBMVEUAAAAQEBApKSA5QVJaSghqamK0OWrFpBDFxdXmYpTmxSD/5jn/9rT///9XGdtNAAAAAXRSTlMAQObYZgAAA41JREFUWMPtlrFrI0cUxnfNhmt31kr2YFNYT4atrUnYwo1P3mPBuitCMBhyaQNXjrTkFesmcAdprrvGpdt0svaY4pHO4ZqtDh8JBP0vebMrKU7iGenKgB4YC+37zTfz5ntP63m72MUuHowgf+C7E0d+0ayfPlp+Cp7d2okvm8vb1ecq7P6Pm8uZLd/Hy9v6P0DdYGgBEspJrHZEyyyR1GSTiCsSq7xHyyS/eVLVFgmfakUt4POOVgDpZKxtAD2h9tlZuAa8GHPS6kFgrPMiV+YuDMBgbuoZq1IXFoAIebeFDs+uzZmDSnW6OSpLkVpgTGHQAW11/O7bhwE9SVuF4JeYczuFMWkbsE83h/zIj1uATyLCbhnLjrxADoEVvEB5Z9e88+tOV36V9y3OkPKwXSzu1dd86b0OmA/BCmSdeo8arthMty7dr0obYM43Mc+eXjaNljWVnSw6zDc1iwXvXjTv5TGR5nbypzKzAsFc8qmD8fsXzbeSGMAT4yW7gq/NagU1578ZgbaeQSItxugulW8uoWfnLFCYG1bBaXJjPbPnFdNhWibVHQvUv3M+qkIqhAMrsG9K0q8+nEoa/TnLEWOEzH4EBr4mnEDy6/i4XtDjDMUkm4BwAH5CBRR9MqHeZAKmoIQnXINs5kclCK1JfPH8KIWsH7onn89mjQYTIcTLqyLC4ab8DoqHvR9/uHqrAKfhVgPW78/Kl1e5SlGdbDeSBcV5jlGKeksgoVmlBSDpcktAQ19AWhFuB7AHhwBwbMy01Z64BSTAgKbS5Yr7M1lynPLfMZZbAWzBShtIo8PZ94GMaG4E9GgN5AeOI3A+cX5GOawAgcoBUCfAIwQOuzwfChdQEReIm7qEQ1wBqeP0PlY04A1pzl8CxQhc5Yq56waII87v7mEPJ32nvRlI0QR19wDFxCWwf4TL/GouTeIepAcuAQklYAdMDbBXjITz/URDD5cxkMocSW1ohpt+3OULdmzIfXHgth5h6Asz9XjAVDTjIbLB3Dz72AtCRCB8pBmKTd2QTduiR3xvEOMRbDRrBGm7qIhLiGBzQ+RzwIs2zRdhBL2Nb33sVfxm3axQ5RvWL8wPT7h2FTvXSZz//PQ7/XddYjRz3DE5Plu8/v7uXh0DrMrq3Z2d8MXF4tX9uhf4/FW5+OjY04UQ/7T6m4X6/LVrDv9b8/EfoSe8T4jgp099HRfeLnaxi/9T/AUMb1HkHNkeWQAAAABJRU5ErkJggg==","x":48.0,"y":46.5,"radio":38.0}},{"nombre":"Jolteon","numero":135,"tipos":["electric"],"generacion":1,"habilidades":["volt absorb","quick feet"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAJFBMVEUAAAAAAABKCHtSUlJaShCDaimsiznFxcXNrEr/3lL//4v///+XboAwAAAAAXRSTlMAQObYZgAAAltJREFUWMPtlr9r20AUx3XE6ayHMT7Vm8jSraGDA14aSKndLg1ExeoWKIF2Mx40aDqww3M2gVvueQt0sG8zGUS5f653Uku304lOBX0H4+F99H7cvfcuCDp16tTpH8XaAtOwnX0PWwLTlkAPWwOibUS/gWd3N2Eb4O6rUqFfCoPKXv2AwjPn9EMQfKRLiLwiYrim15enxj72S56t3sibYmbsPQ+czVI52xYQn4kKCJsBQppBHE/R5swagd7uQN+Lu3gqwNiG3PxcO4FIKSIS8yogJmQYJIUHgLU9e8DwlJzVYj9NSEQ34cnLIOBcidNUpq48WES0vTIexmCAT0rMD9+kC+i9IHoPhP1sCQw3+/VOkTMH6wDOJIrl5MjWJDdKSWcO0ZS28Uyu3mY6ZCltdurg7idOVojD7HyQ2r87iUmSOJL+nNIXife3uT5CDScPzsLy1RXiPQyzXOuoIkwWzrqi0W1m9Kr2QLs9OI8aqu8bLWp7mrvtWQZgrPNynFURyU1Dow6z0n4+08tx7YJv3DecTcoyz7Kn/En00QLFwN2qJ1qXWuf6XF8gbkhSwdw5TMqJtuJwgcIcY0INPQf9vLQ+OCIMrk1IjdOJ6aV+0vliDYPEAgU0ApAv8tFRBCxJTGUbx9/wyEd8BAYIahdNc2PUZwJHnFdAyEk2AWCvE3CsATb3WBcGCGvATCTus1+iGmBJBXiM2IjCyHSyiagFYIpjAea18d7tK8BeIkYeAFPCOvnjzANY/wUGa5+1Ygb980NtyCDw20PqseULaH7d8gkELV80nTp16vQf6RfgdPXXPEG/8AAAAABJRU5ErkJggg==","x":51.0,"y":46.5,"radio":27.5}},{"nombre":"Charizard","numero":6,"tipos":["fire","flying"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAAAAAIQVIgc5RiYmKDMRjNUkHNzc3mQRDugynutFru3nv2pBD/1RD////8tlCXAAAAAXRSTlMAQObYZgAABLNJREFUWMPtmD1r5EYYx2eOyGypWfAkcsDYc9hwZdYfIl3QBiROgYBl0ARdwGCISRd8nQq72IAG5q5y4SJKHwj7Ba7Z3oVVGPLS+TPkeWak3dXbxttdcVN4kff56fk/r6tdQj6dj/NcbWk/uhpth4yyLNvOxdbA6EO2ZRg32XbE6Pp+cYWqgmeZBxB1WX4AwCn8Z9ij1WhR3htAPgMIAchuSoybpvkpcYJgs58oJ6ObmzLDuD2tgkjrfJgIfEcDsFg8ZNcAcG2POh3Sr/NIJ2RUQggL1ITGQRBq1R+ME+HtTMwPWQlRA8DGQohQ617C2ANAbhZliQCJZmB+cjI5flec9gmaMW4AcAE+EBijPRLFXY+DX+F2HAFI68P9lQVenhgiVd0MabAXhxA0ya7LB9NMS+DkWHUFoQMhvBwnorxvA7pdDCcVS4CMvn9NyFoMqKkdtXNmgcO8qvezAePbsQrWgFd5u+kqQLyyQGJkAlClqRN1KNYBEkofsWHAkUIcfWuA3AKJTxwlloBopQmBMDZQbq+B4EamAYRoRY0hIADdI13rQibhMEBRkYzFkY6Bq1zEUqwBzTTRMwRcEUGYR5KZVomtIhuEEM2oKwAa9gW8hRki1LMOaqAZNQJc7kbwT3hLYhE8UDepNJlXG9taDDxQWrvkhThku1hlBZ1XAQcUXo7dZt0OUxi3GSEvmAeTBEFDzibm1icTQsY9AM7nzKXM7AlmgJfgDf4egIQ24Jx5ZqKnLLWbhWHIk8mxZGMEwEULiO0KyqWsdhHHBB1gOYTfAxCvWlpSWhcaF4YghEs5TvqBN7/l6RqAnYriJRwfg2gCVKtCXaIUOeWWmbExvgMusC4dIJQ6fjKrkdBdQ0R6ZipeuRi3JPFEf/UPRg0LPgFaK3Nh+1ZCP45b25KGSZCqKUx/mMg6VRo/GxzU5JNx3J7RFGXLJEAJNaDzqQGgj/hpe5HBid+a268yBcrcShN3u6tbfZFxAMKlfeDVQEJ2enY9yzIey2QpSCVOCGKsJtpVNCPgIQZRlT0ky6c14HccROAcAHcnTOfzP60HmVBQb4B2jjylzwF4G7rEm89XBK+BpAVQLZlLX+/nPv1xviQsAEGrDkAoI0HydzAj9L0B5sbFboSATlMp3e5nnIxxprm1Ny6mWBvIh1J9QBhKxnwbQuUCP9klTkqvB2Zb4Mv5ygVPPC2ndq66AGQwgPq8XwNmF6lCobpXErQpYWQFoKZE5zw29m96gOk+lDNqADpMphdo3ymcJaAN9AowebrMGdrL26HHJa1WADYtk9isvYrMSXX+ewPQEreALAaAHZixogb+qHocHQwpAkB/V7u4s0AMAzjkwAKF8VEUS+BdcTv4iIhzX1TnLrUdu1cMOrCTvVcBt0uAkU2AjGtAVgDb8JiLbSb3aiA1bcc2PRebrRTvVQAQsrft1obIzO/UEIEp2UAbNQAfBra4C4pnANWWwwcBKMct/3+Aylo0PNYH5krONj7d80aUeJWmm6L+7OIyXNOALpTaBHzz9U8/NwHYSZsA9u/+BXObIZ1vAiij64Wl/Ifwl/PHLb6isafHp78utvlSt+9+/si2AahL3U+/GHyM5z/tOd8zbwTGEwAAAABJRU5ErkJggg==","x":46.0,"y":48.0,"radio":45.1}},{"nombre":"Charmander","numero":4,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAIOYsQEBAYi7QxrO6LKQDeUjnmOQDmrFr2pAD/lEH/xWL/1Qj/1Xv///8NIPGPAAAAAXRSTlMAQObYZgAAAchJREFUWMPtlb9Lw0AUx49A7FwQB6dyYggdOol/h8ulpaDDQY4QF7dQ6FSwHILgFgouFsxwgoOj/gFFyCwi3CJ08a/wXX6s3ouTyH2HJMP75N67+753hDg5OTk5/UntxKxbfKpUJ+JcgQYdFnh5/g2wxgPpg1JFJwD+n6oCn9OeAfoCDxwDcNeP8MAXAI8HHYChAXZb4MIa7+8DcH/U1jC3A9UxiC6A2dS4AXq39hqmsEAccfgCB/bKGytAwasjwQlj3KywsWV0QijNIhEzpQywebUAXsyCmIkADFJAHVlWWjbWSxUfFlQI2ChKSJbP85+BACI5xINM3fNNaSnCC0QjbjZ2VtoAQ8SJFIJVBzFblTmxErGUy7TuoF6+yqwH4UVav7ctl43t9iMTrXXbcv4YYfBTAzRzw39CA3VOPmIa+NcAXDXAFANAvP6oAWYMZRMzwJspwmeYceMXJqUlmJVBayQIQCVaS3DrGhyYLDBTYyKlAQqwlRxggHUNiEDIBWouFaGUEfRPKBeYceZBQ4QyAoOHlyeo0Qepc3oID4aLB8D0TiQ4crZ6dXNOFRYYnVVTL0LfKR6l1Wu7/ex2vVM6IE5OTk7/Ud/V9spBc5Q2fAAAAABJRU5ErkJggg==","x":49.0,"y":50.0,"radio":23.7}},{"nombre":"Charmeleon","numero":5,"tipos":["fire"],"generacion":1,"habilidades":["blaze","solar power"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEUAAAAAWv8QEBBqamqUIBC0i1q0tLTNOTnNrHvmzaz/QQD/Ukr/g2r/pAD/3in///8HxnTZAAAAAXRSTlMAQObYZgAAAr5JREFUWMPtlr9r20AUx8VhKBicf6HimloJDQiyZExqnBqsQCFEdHdLOxZUp29woVNp+x9EZPHQSeAMQXDDy9SlUHvI0ElQ09lgDS6kQwb33blN3NCTTtBueots8/3o/bp7z5ZVWmmllfYv7NZOQf2ruKB+GJirK03oobDN9XtI1jV3oPRgHlFliEPE2DwiD88w7qE50MI98cDDRgFgozG/xFPzHDDmty8LJNFDvO8U6AMVSRn8CXzTdyHGv/VhrK/qqdQ7N4FaRhtEg3MA45wZdEHaEtDPJrgj9QUOt8VkRDeBWjaznPO5VY36tfM8YDmHKIoGfSuLYQDd5u8v1T4BJP6alTYKD3au3x/lFXb9+PqO1kif9KtRVVtc5gTvQwLEwkUtidIoywujCoUhxi3oLojkZJKlr7QA1sLwGANKXP0ySJNoMNECngC+rgAOKqhaOk0GadTXXjcMLAKO6OGg7N5KOknHegc0k2wWkgmwmbp1K+l0nCb6ip6NFgC1mg3lrEnTcTTVOlgF+Ggp4C0EbCRjStNpBlCHFzOZQnj0CIKNkSBgPJ60tSmw5z+2rwDY+AQ0zVZOvrQnuhqxueN2FPDGpysB0JFH40M70QIdp25fAe7W6wvKOmm29YfvzmNuqTb4EvgezAmoxJ/1l7pOMVTWpAMC6rOA/FlenHG6GQHe7jvS+z0RdLY3bauJmevUplG5S3L/gIaf485IL3byFlYsAY8uBLirpM9Zdgx7CqBDJQKamuIwxwETCBTTwWhIAIUFB7mTkjomAemBPh/mzlg5KLm/T3tU0Ed/32AY09TjnAC46/v7+UO8oqYe62GLAAO9dU+oSawi4wZ6LivT+JW8yaifufRmW/ZDmAF8vsVVsdBwqdA2UY9nL+Fpo8gWunj4ZG4XAWbuplsEsGyXs2J/KwvKSyuttP9jPwHziFbKYe4VBQAAAABJRU5ErkJggg==","x":53.0,"y":50.0,"radio":34.0}},{"nombre":"Vulpix","numero":37,"tipos":["fire","ice"],"generacion":1,"habilidades":["flash fire","drought","snow cloak","snow warning"],"sprite":{"png":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAALVBMVEUAAAAQEBBaMQBzIACDUjGkc0G9Sim9c1recynmlGr2vXv/lFr/3pT/5rT////COQHcAAAAAXRSTlMAQObYZgAAAm5JREFUWMPtlr1rFEEYxvcDrHdDuPMQhTsuhLNKWJiMdruMpI7kemXgZcHqbIZAqiwM054Kx2sngpBtbYRUYhvrYJH/xXfmNMZi5yag3T4HxxXPb573Y3a5KOrVq1evXv9b9+Bu/qI2IO/gT7Whz16oHV5wbfgdIh5/4o3mkoUD51wCY/IGKAo/MDtn5GcgAV6uJ6D9xAzfMtNIydp2bCdgSN4BJPjg4os5m+H7SUnnc/I3hY9IlhcXtd5FfCPKKJW15g03cs8HvPpszhBfT59lEWtMYxiFeGaWDAzXI8SpmGcRJ6CpNxRFQG4LEkdRWhMgjaQjPEXdb/YRsRoTUFBBwA3l+DbPm5aA2VIcpdJopgngPiD9+LTNqYdtkaX2fGBrALpqStv2w2SMaqsiQNuEWtY1dALp07Z9tHOES0VbsOcD01LrohPY3zrHyXyMK5URYK8UB1nTdewCRjPE1WSEioCISbBWdxO7mqZ2nRxAEWsAis7nI/7tXxTuWdi3IVBA9+KGa79aqKIoTnCVg0O69xCriXI6WWetBq4mz6Zz9ReACyoIusdqiaEDfvlxSWbPWF1V+a0AqglgAL4E2/ktAAeQD2DDe2p4dVMRYp5HG4GH138CkDYYA2QbgB/W6qiVtVKKV/H1lbWqJ3asIe/L+PT7iQUO6CsIiIaXdAuXl98IUlkQcPrVAm7rQUCqFgTkyi59EQ6kh+UwEIgO1AiXiajiYSAwtcBUVNHuYRkGCAKEyOhHEJDMxfa7siLvjgiaUvJcbIsyz4g8DgLiqpy7WpIqrAW6bcdTZ82zMCCKxTTUepPR/0vr1avXv9JPAfwiYpdWRZYAAAAASUVORK5CYII=","x":46.5,"y":51.0,"radio":30.9}}],"pesoMax":170.0,"pesoMin":1.0,"colorOrigen":"#2e7d32","colorIntermedio":"#1565c0","colorDestino":"#c62828","colorAlgoritmo":{"Dijkstra":"#257de0","BFS":"#f47230","DFS":"#00b894"},"coloresAfinidad":["#a50026","#a90426","#af0926","#b30d26","#b91326","#bd1726","#c21c27","#c62027","#cc2627","#d22b27","#d62f27","#da362a","#dc3b2c","#e0422f","#e24731","#e54e35","#e75337","#eb5a3a","#ee613e","#f16640","#f46d43","#f57245","#f67a49","#f67f4b","#f8864f","#f98e52","#f99355","#fa9b58","#fba05b","#fca85e","#fdad60","#fdb365","#fdb768","#fdbd6d","#fdc372","#fdc776","#fecc7b","#fed07e","#fed683","#feda86","#fee08b","#fee28f","#fee695","#feea9b","#feec9f","#fff0a6","#fff2aa","#fff6b0","#fff8b4","#fffcba","#feffbe","#fbfdba","#f7fcb4","#f4fab0","#eff8aa","#ecf7a6","#e8f59f","#e5f49b","#e0f295","#dcf08f","#d9ef8b","#d3ec87","#cfeb85","#c9e881","#c5e67e","#bfe47a","#bbe278","#b5df74","#afdd70","#abdb6d","#a5d86a","#a0d669","#98d368","#93d168","#8ccd67","#84ca66","#7fc866","#78c565","#73c264","#6bbf64","#66bd63","#5db961","#57b65f","#4eb15d","#45ad5b","#3faa59","#36a657","#30a356","#279f53","#219c52","#199750","#17934e","#148e4b","#118848","#0f8446","#0c7f43","#0a7b41","#07753e","#05713c","#026c39","#006837"],"diametro":104,"zoomSprite":0.85,"radioUtil":47.0,"maxNodos":6,"nodosInicio":3,"nodosFinal":2};
+
+const $ = id => document.getElementById(id);
+const lienzo = $("lienzo");
+const SVG = "http://www.w3.org/2000/svg";
+const R = D.diametro / 2;   // radio de los círculos
+const PASO = 190;           // distancia entre Pokémon vecinos
+const COLOR_TIPO = {
+  normal: "#9fa19f", fire: "#f0743a", water: "#4a90e2", electric: "#f2c21a", grass: "#56b04a",
+  ice: "#5cc7d0", fighting: "#d0523b", poison: "#a05cc0", ground: "#c9935a", flying: "#8aa7e8",
+  psychic: "#ef6a93", bug: "#9bb52a", rock: "#b5a267", ghost: "#6f5a9e", dragon: "#5b63d6",
+  dark: "#5d5466", steel: "#7d9aae", fairy: "#ee8fd0"};
+const formato = n => n.toLocaleString("es-ES", {maximumFractionDigits: 4});
+
+let verCompleto = false;    // caminos largos: abreviados o enteros
+let nodos = [], aristas = [];   // lo que está dibujado ahora
+let vista = {x: 0, y: 0, w: 1, h: 1};  // parte del dibujo que se ve (viewBox del SVG)
+
+// ------------------------------------------------------------------ utilidades
+
+// Crea un elemento SVG con sus atributos y lo añade a 'padre'
+function crear(tipo, atributos, padre, texto) {
+  const e = document.createElementNS(SVG, tipo);
+  for (const a in atributos) e.setAttribute(a, atributos[a]);
+  if (texto !== undefined) e.textContent = texto;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+const afinidad = peso => 100 * (D.pesoMax - peso) / (D.pesoMax - D.pesoMin);
+const caminoDe = algoritmo => D.caminos[`${algoritmo}|${$("criterio").value}|${$("pesos").value}`];
+// Mezcla dos colores "#rrggbb": parte = 1 da el primero y 0 el segundo
+function mezclar(a, b, parte) {
+  const canal = (c, i) => parseInt(c.slice(i, i + 2), 16);
+  return "#" + [1, 3, 5].map(i =>
+    Math.round(canal(a, i) * parte + canal(b, i) * (1 - parte)).toString(16).padStart(2, "0")).join("");
+}
+const colorTipo = t => COLOR_TIPO[t] || "#9fa19f";
+const mayuscula = t => t[0].toUpperCase() + t.slice(1);
+// Etiquetas de color con los tipos: fondo suave y letra oscura del mismo tono
+function etiquetasTipo(tipos) {
+  const grupo = document.createElement("span");
+  grupo.className = "tipos";
+  for (const t of tipos) {
+    const e = document.createElement("span");
+    e.className = "tipo";
+    e.textContent = mayuscula(t);
+    e.style.background = mezclar(colorTipo(t), "#ffffff", 0.35);
+    e.style.color = mezclar(colorTipo(t), "#10182a", 0.3);
+    grupo.append(e);
+  }
+  return grupo;
+}
+const comunes = (a, b) => a.filter(x => b.includes(x));
+
+// ------------------------------------------------------------------ qué se dibuja
+
+// Pasa el camino elegido a nodos con posición y aristas. Si es largo y no se ha pedido
+// completo, deja los primeros y los últimos con una caja "··· N Pokémon más ···" en medio.
+function prepararCamino() {
+  const camino = caminoDe($("algoritmo").value);
+  const n = camino.nodos.length;
+  const largo = n > D.maxNodos;
+  const abreviar = largo && !verCompleto;
+  $("completo").hidden = !largo;
+  $("completo").textContent = verCompleto ? "Ver abreviado" : `Ver los ${n} Pokémon`;
+
+  nodos = []; aristas = [];
+  camino.nodos.forEach((p, i) => {
+    if (abreviar && i >= D.nodosInicio && i < n - D.nodosFinal) {
+      if (i === D.nodosInicio) nodos.push({ocultos: n - D.nodosInicio - D.nodosFinal});
+      return;
+    }
+    const rol = n === 1 ? "origen = destino" : i === 0 ? "origen" : i === n - 1 ? "destino" : "";
+    nodos.push({pokemon: D.pokemon[p], rol, indice: i,
+      color: i === 0 ? D.colorOrigen : i === n - 1 ? D.colorDestino : D.colorIntermedio});
+  });
+  for (let k = 0; k + 1 < nodos.length; k++) {
+    const a = nodos[k], b = nodos[k + 1];
+    aristas.push({a, b, peso: a.ocultos || b.ocultos ? null : camino.pesos[a.indice]});
+  }
+
+  // En fila si son pocos; en zigzag (una fila a la derecha, la siguiente a la izquierda) si no
+  const columnas = nodos.length <= D.maxNodos ? nodos.length : Math.ceil(Math.sqrt(nodos.length * 2));
+  nodos.forEach((nodo, k) => {
+    const fila = Math.floor(k / columnas), c = k % columnas;
+    nodo.x = (fila % 2 ? columnas - 1 - c : c) * PASO;
+    nodo.y = fila * PASO;
+  });
+}
+
+// ------------------------------------------------------------------ dibujo
+
+function dibujar() {
+  ocultarFicha();
+  lienzo.replaceChildren();
+  prepararCamino();
+  if (!nodos.length) {
+    crear("text", {x: 0, y: 0}, lienzo, "No existe camino entre estos Pokémon con este criterio");
+    ponerVista(-400, -150, 800, 300);
+    return;
+  }
+  degradados = crear("defs", {}, lienzo);
+  for (const arista of aristas) dibujarArista(arista);
+  for (const nodo of nodos) dibujarNodo(nodo);
+  aristas.forEach(colocarArista);
+  centrar();
+}
+
+// Fondo suave del círculo: el color del tipo o, si tiene dos, un degradado entre ambos.
+// Cada combinación de tipos se crea una sola vez.
+let degradados;
+function fondoTipo(tipos) {
+  const id = "tipo-" + tipos.join("-");
+  if (!degradados.querySelector("#" + id)) {
+    const g = crear("linearGradient", {id, x1: 0, y1: 0, x2: 1, y2: 1}, degradados);
+    const [a, b] = [tipos[0], tipos[tipos.length - 1]].map(t => mezclar(colorTipo(t), "#ffffff", 0.38));
+    crear("stop", {offset: "35%", "stop-color": a}, g);
+    crear("stop", {offset: "65%", "stop-color": b}, g);
+  }
+  return `url(#${id})`;
+}
+
+function dibujarArista(arista) {
+  const g = crear("g", {}, lienzo);
+  arista.lineas = [];
+  if (arista.peso === null) {  // tramo abreviado
+    arista.lineas.push(crear("line", {stroke: "#8c8c8c", "stroke-width": 4, "stroke-dasharray": "12 8"}, g));
+    return;
+  }
+  const valor = afinidad(arista.peso);
+  const color = D.coloresAfinidad[Math.round(valor)];
+  // Línea gris debajo a modo de borde (los amarillos apenas se ven sobre blanco) y otra
+  // transparente y ancha encima, para que sea fácil acertar con el ratón
+  arista.lineas.push(crear("line", {stroke: "#595959", "stroke-width": 11}, g));
+  arista.lineas.push(crear("line", {stroke: color, "stroke-width": 8}, g));
+  arista.lineas.push(crear("line", {stroke: "transparent", "stroke-width": 34}, g));
+  arista.etiqueta = crear("g", {}, g);
+  crear("rect", {x: -41, y: -21, width: 82, height: 42, rx: 10, fill: "#fff", stroke: "#b9c4d6"}, arista.etiqueta);
+  crear("text", {y: -4, "font-weight": "bold"}, arista.etiqueta, `${Math.round(valor)} %`);
+  crear("text", {y: 14, style: "font-size:12px"}, arista.etiqueta, `peso ${formato(arista.peso)}`);
+  conFicha(g, () => fichaArista(arista));
+}
+
+function dibujarNodo(nodo) {
+  if (nodo.ocultos) {
+    const g = nodo.elemento = crear("g", {class: "abreviado", tabindex: 0, role: "button"}, lienzo);
+    crear("rect", {x: -72, y: -27, width: 144, height: 54, rx: 27, fill: "#fff", stroke: "#8793a6", "stroke-width": 2}, g);
+    crear("text", {y: -3}, g, `··· ${nodo.ocultos} más ···`);
+    crear("text", {y: 15, style: "font-size:12px"}, g, "clic para verlos");
+    g.addEventListener("keydown", e => { if (e.key === "Enter") alternarCompleto(); });
+  } else {
+    const p = nodo.pokemon, s = p.sprite;
+    const g = nodo.elemento = crear("g", {class: "nodo", tabindex: 0, role: "img", "aria-label": p.nombre}, lienzo);
+    crear("circle", {cy: 6, r: R + 3, fill: "#1c2433", opacity: 0.13}, g);  // sombra
+    crear("circle", {class: "aro-nodo", r: R, fill: s ? fondoTipo(p.tipos) : nodo.color, stroke: nodo.color}, g);
+    if (s) {  // centrado por su parte visible y reducido solo si no cabe en el círculo
+      const z = Math.min(D.zoomSprite, D.radioUtil / s.radio);
+      crear("image", {href: "data:image/png;base64," + s.png, x: -s.x * z, y: -s.y * z,
+                      width: 96 * z, height: 96 * z}, g);
+    }
+    crear("text", {y: R + 24, style: `fill:${nodo.color}`}, g, p.nombre);
+    if (nodo.rol) crear("text", {y: R + 41, style: `fill:${nodo.color}`}, g, `(${nodo.rol})`);
+    conFicha(g, () => fichaPokemon(nodo));
+  }
+  nodo.elemento.addEventListener("pointerdown", e => empezarArrastre(e, nodo));
+  colocarNodo(nodo);
+}
+
+const colocarNodo = n => n.elemento.setAttribute("transform", `translate(${n.x},${n.y})`);
+
+function colocarArista({a, b, lineas, etiqueta}) {
+  for (const l of lineas) {
+    l.setAttribute("x1", a.x); l.setAttribute("y1", a.y);
+    l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+  }
+  if (!etiqueta) return;
+  // Etiqueta a un lado de la línea, para no tapar su color: encima si es horizontal, a la
+  // derecha si es vertical
+  const dx = b.x - a.x, dy = b.y - a.y, largo = Math.hypot(dx, dy) || 1;
+  let nx = dy / largo, ny = -dx / largo;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx < 0)) { nx = -nx; ny = -ny; }
+  const separacion = 30 + 20 * Math.abs(nx);
+  etiqueta.setAttribute("transform",
+    `translate(${(a.x + b.x) / 2 + nx * separacion},${(a.y + b.y) / 2 + ny * separacion})`);
+}
+
+// Tabla con los tres algoritmos para el criterio y los pesos elegidos
+function actualizarTabla() {
+  const filas = ["Dijkstra", "BFS", "DFS"].map(algoritmo => {
+    const c = caminoDe(algoritmo), saltos = c.pesos.length;
+    const media = saltos ? c.pesos.reduce((s, p) => s + afinidad(p), 0) / saltos : null;
+    const tr = document.createElement("tr");
+    const valores = c.nodos.length
+      ? [algoritmo, formato(c.coste), formato(saltos), media === null ? "—" : `${Math.round(media)} %`,
+         formato(c.visitados), formato(c.tiempo)]
+      : [algoritmo, "sin camino", "—", "—", formato(c.visitados), formato(c.tiempo)];
+    for (const v of valores) tr.insertCell().textContent = v;
+    tr.style.setProperty("--algoritmo", D.colorAlgoritmo[algoritmo]);
+    tr.style.setProperty("--suave", mezclar(D.colorAlgoritmo[algoritmo], "#ffffff", 0.18));
+    tr.classList.toggle("elegido", algoritmo === $("algoritmo").value);
+    tr.onclick = () => { $("algoritmo").value = algoritmo; cambiarCamino(); };
+    return tr;
+  });
+  $("comparacion").replaceChildren(...filas);
+}
+
+// ------------------------------------------------------------------ ficha de datos
+
+// 'lineas' puede llevar textos o elementos ya creados (las etiquetas de tipo)
+function ponerFicha(titulo, color, lineas) {
+  const t = document.createElement("strong");
+  t.textContent = titulo;
+  $("ficha").style.borderTopColor = color;
+  $("ficha").replaceChildren(t, ...lineas.map(linea => {
+    const div = document.createElement("div");
+    div.append(linea);
+    return div;
+  }));
+}
+function fichaPokemon({pokemon: p, rol, indice}) {
+  ponerFicha(`${p.nombre} · nº ${p.numero}`, colorTipo(p.tipos[0]), [
+    etiquetasTipo(p.tipos), `Generación: ${p.generacion}`,
+    `Habilidades: ${p.habilidades.map(mayuscula).join(", ")}`,
+    `Posición en el camino: ${indice + 1}${rol ? ` (${rol})` : ""}`]);
+}
+function fichaArista({a, b, peso}) {
+  const p = a.pokemon, q = b.pokemon;
+  const tipos = comunes(p.tipos, q.tipos), habilidades = comunes(p.habilidades, q.habilidades);
+  ponerFicha(`${p.nombre} – ${q.nombre}`, D.coloresAfinidad[Math.round(afinidad(peso))], [
+    `Afinidad: ${Math.round(afinidad(peso))} %  (peso ${formato(peso)})`,
+    `Tipos en común: ${tipos.map(mayuscula).join(", ") || "ninguno"}`,
+    `Habilidades en común: ${habilidades.map(mayuscula).join(", ") || "ninguna"}`,
+    p.generacion === q.generacion ? `Misma generación (${p.generacion})`
+                                  : `Distinta generación (${p.generacion} y ${q.generacion})`]);
+}
+function ocultarFicha() { $("ficha").hidden = true; }
+function moverFicha(x, y) {
+  const f = $("ficha");
+  f.hidden = false;
+  f.style.left = Math.max(4, Math.min(x + 16, innerWidth - f.offsetWidth - 8)) + "px";
+  f.style.top = Math.max(4, Math.min(y + 16, innerHeight - f.offsetHeight - 8)) + "px";
+}
+function conFicha(elemento, rellenar) {
+  elemento.addEventListener("pointerenter", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointermove", e => { if (!arrastre) { rellenar(); moverFicha(e.clientX, e.clientY); } });
+  elemento.addEventListener("pointerleave", ocultarFicha);
+  elemento.addEventListener("focus", () => {  // también con el tabulador
+    if (!elemento.matches(":focus-visible")) return;
+    const r = elemento.getBoundingClientRect();
+    rellenar(); moverFicha(r.right - 16, r.top);
+  });
+  elemento.addEventListener("blur", ocultarFicha);
+}
+
+// ------------------------------------------------------------------ zoom y arrastre
+
+function ponerVista(x, y, w, h) {
+  vista = {x, y, w, h};
+  lienzo.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+}
+// Encaja todo el camino; con pocos Pokémon no amplía de más
+function centrar() {
+  const xs = nodos.map(n => n.x), ys = nodos.map(n => n.y);
+  const x1 = Math.min(...xs) - 85, x2 = Math.max(...xs) + 85;
+  const y1 = Math.min(...ys) - 85, y2 = Math.max(...ys) + 110;
+  const w = Math.max(x2 - x1, 800), h = Math.max(y2 - y1, 230);
+  ponerVista((x1 + x2 - w) / 2, (y1 + y2 - h) / 2, w, h);
+}
+// Posición del ratón en coordenadas del dibujo
+function enDibujo(e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(lienzo.getScreenCTM().inverse());
+  return {x: p.x, y: p.y};
+}
+
+let arrastre = null;  // {nodo o null si es el fondo, punto inicial, si se ha movido}
+function empezarArrastre(e, nodo) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const p = enDibujo(e);
+  arrastre = {nodo, p, dx: nodo ? nodo.x - p.x : 0, dy: nodo ? nodo.y - p.y : 0,
+              cx: e.clientX, cy: e.clientY, movido: false};
+  lienzo.classList.add("moviendo");
+  ocultarFicha();
+}
+lienzo.addEventListener("pointerdown", e => empezarArrastre(e, null));
+addEventListener("pointermove", e => {
+  if (!arrastre) return;
+  // Menos de 4 píxeles cuenta como clic, no como arrastre
+  if (!arrastre.movido && Math.hypot(e.clientX - arrastre.cx, e.clientY - arrastre.cy) < 4) return;
+  arrastre.movido = true;
+  const p = enDibujo(e), nodo = arrastre.nodo;
+  if (nodo) {
+    nodo.x = p.x + arrastre.dx; nodo.y = p.y + arrastre.dy;
+    colocarNodo(nodo);
+    aristas.filter(a => a.a === nodo || a.b === nodo).forEach(colocarArista);
+  } else {
+    ponerVista(vista.x + arrastre.p.x - p.x, vista.y + arrastre.p.y - p.y, vista.w, vista.h);
+  }
+});
+function soltar(e) {
+  const a = arrastre;
+  arrastre = null;
+  lienzo.classList.remove("moviendo");
+  if (e.type === "pointerup" && a && !a.movido && a.nodo && a.nodo.ocultos) alternarCompleto();
+}
+addEventListener("pointerup", soltar);
+addEventListener("pointercancel", soltar);
+
+lienzo.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 1.15 : 1 / 1.15, w = vista.w * factor;
+  if (w < 200 || w > 30000) return;
+  const p = enDibujo(e);  // el punto bajo el ratón no se mueve
+  ponerVista(p.x - (p.x - vista.x) * factor, p.y - (p.y - vista.y) * factor, w, vista.h * factor);
+}, {passive: false});
+
+// ------------------------------------------------------------------ controles
+
+function cambiarCamino() { verCompleto = false; actualizarTabla(); dibujar(); }
+function alternarCompleto() { verCompleto = !verCompleto; dibujar(); }
+for (const id of ["algoritmo", "criterio", "pesos"]) $(id).addEventListener("change", cambiarCamino);
+$("completo").onclick = alternarCompleto;
+$("recolocar").onclick = dibujar;
+
+// Cabecera: origen y destino con su sprite y sus tipos, y un degradado entre sus colores,
+// oscurecidos para que el texto blanco se lea bien. Pasa por azul porque la mezcla directa
+// de dos tipos suele dar marrón.
+const [origen, destino] = [D.pokemon[D.origen], D.pokemon[D.destino]];
+document.title = `${origen.nombre} → ${destino.nombre}`;
+function presentar(p) {
+  const texto = document.createElement("span");
+  texto.append(p.nombre, etiquetasTipo(p.tipos));
+  if (!p.sprite) return [texto];
+  const imagen = new Image();
+  imagen.className = "retrato";
+  imagen.alt = "";
+  imagen.src = "data:image/png;base64," + p.sprite.png;
+  return [imagen, texto];
+}
+const flecha = document.createElement("span");
+flecha.className = "flecha";
+flecha.textContent = "→";
+$("titulo").append(...presentar(origen), flecha, ...presentar(destino));
+document.querySelector("header").style.background = `linear-gradient(100deg, ${
+  mezclar(colorTipo(origen.tipos[0]), "#4a1208", 0.55)}, #24407c 45%, ${mezclar(colorTipo(destino.tipos[0]), "#24407c", 0.75)})`;
+for (const rol of ["Origen", "Intermedio", "Destino"]) $("aro" + rol).style.borderColor = D["color" + rol];
+for (const [aro, color] of [["aroOrigen", D.colorOrigen], ["aroIntermedio", D.colorIntermedio], ["aroDestino", D.colorDestino]])
+  $(aro).nextElementSibling.style.color = color;
+$("escala").style.background = `linear-gradient(to right, ${D.coloresAfinidad.filter((_, i) => i % 10 === 0).join(",")})`;
+cambiarCamino();
+</script>
+</body>
+</html>

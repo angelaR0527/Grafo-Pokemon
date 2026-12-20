@@ -1,0 +1,12 @@
+# C++: binarios, objetos y dependencias generados al compilar con make
+*.o
+*.d
+*.exe
+/grafo_pokemon
+bin/
+build/
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+venv/

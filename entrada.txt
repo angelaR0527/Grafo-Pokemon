@@ -1,0 +1,42 @@
+# Consultas del experimento (formato: origen;destino). Las líneas con # se ignoran.
+# Cada consulta se ejecuta con 3 criterios × 2 configuraciones de pesos × 3 algoritmos.
+# Qué demuestra cada una, con sus cifras: ver la memoria (PDF).
+
+# --- 1. Casos de control ---
+# Evolución directa: todos los criterios y algoritmos coinciden (control).
+charmander;charizard
+# Caso límite: origen = destino (coste 0, 0 saltos, 1 nodo visitado).
+pikachu;pikachu
+
+# --- 2. Efecto del criterio de conexión (la generación como atajo) ---
+# Solo comparten generación: directos en base; sin generación pasan por zapdos/lugia.
+pikachu;mewtwo
+# Sin generación, el camino pasa por la evolución intermedia (gyarados).
+magikarp;dragonite
+# Los más alejados encontrados: 3 saltos en cuanto se quita la generación.
+entei;bellossom
+# Sin nada en común: ni siquiera en el criterio base hay arista directa.
+onix;misdreavus
+
+# --- 3. Dijkstra frente a BFS ---
+# Mismos saltos, distinto coste: BFS no mira los pesos.
+bulbasaur;piplup
+# Menos saltos no es más barato: Dijkstra da un rodeo de 3 saltos más barato que BFS (2).
+bulbasaur;typhlosion
+# Comparten subtipo (volador): BFS llega visitando muy pocos nodos.
+gyarados;charizard
+
+# --- 4. Efecto de la configuración de pesos (habilidades_dominantes) ---
+# Con más peso a las habilidades, Dijkstra cambia volcanion por charizard -> wingull.
+charmander;squirtle
+psyduck;bulbasaur
+eevee;gengar
+# Raichu es uno de los 7 Pokémon corregidos en la Fase A (tipo2 repetido).
+wigglytuff;raichu
+
+# --- 5. DFS y casos especiales ---
+# Nombres con espacios; DFS recorre casi todo el grafo antes de llegar.
+mr. mime;tapu koko
+# Consultas originales: DFS acierta "por suerte" si el destino es de los primeros vecinos.
+pikachu;bulbasaur
+eevee;charmander
